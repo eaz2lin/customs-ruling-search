@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>海關案例統整查詢網頁</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #e9eef3;
+        --panel: #ffffff;
+        --panel-2: #f3f6f9;
+        --ink: #12283d;
+        --muted: #5a6d7f;
+        --line: #c9d4df;
+        --navy: #0e2a44;
+        --navy-2: #16406a;
+        --teal: #0b7a6e;
+        --teal-soft: #e0f2ef;
+        --amber: #9a6206;
+        --amber-soft: #fdf0d7;
+        --slate-soft: #e6ecf2;
+        --focus: #1a73c9;
+        --shadow: 0 10px 28px rgba(14, 42, 68, .10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b141f;
+          --panel: #13222f;
+          --panel-2: #0f1c28;
+          --ink: #e7eef5;
+          --muted: #9db0c1;
+          --line: #2b3f52;
+          --navy: #d7e6f5;
+          --navy-2: #9fc3e8;
+          --teal: #3ec9b6;
+          --teal-soft: #10322e;
+          --amber: #eec27a;
+          --amber-soft: #38290d;
+          --slate-soft: #1b2d3e;
+          --focus: #6db3f2;
+          --shadow: 0 10px 28px rgba(0, 0, 0, .35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+        line-height: 1.55;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, a.btn, input { min-height: 2.5rem; }
+      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 18px 56px; }
+
+      /* ---------- search panel ---------- */
+      .search-panel {
+        background: var(--navy);
+        color: #eef4fa;
+        border-radius: 18px;
+        padding: 26px 28px 22px;
+        box-shadow: var(--shadow);
+      }
+      @media (prefers-color-scheme: dark) {
+        .search-panel { background: #102a44; color: #eef4fa; }
+      }
+      .search-panel h1 { margin: 0 0 6px; font-size: clamp(1.45rem, 3.2vw, 2.1rem); font-weight: 900; letter-spacing: .01em; }
+      .search-panel .sub { margin: 0 0 18px; color: #b9cddd; font-size: .98rem; }
+      .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .search-box { flex: 1 1 340px; position: relative; }
+      .search-box input {
+        width: 100%; height: 58px; border-radius: 12px; border: 2px solid transparent;
+        padding: 0 118px 0 18px; font-size: 1.2rem; font-weight: 700; font-family: inherit;
+        background: #fff; color: #12283d; outline: none;
+      }
+      .search-box input:focus { border-color: var(--focus); }
+      .mode-tag {
+        position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+        font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+        background: var(--slate-soft); color: var(--navy-2); white-space: nowrap; pointer-events: none;
+      }
+      .big-btn {
+        height: 58px; padding: 0 22px; border: 0; border-radius: 12px; cursor: pointer;
+        font-family: inherit; font-size: 1.02rem; font-weight: 900;
+        background: var(--teal); color: #fff;
+      }
+      .big-btn:hover { filter: brightness(1.08); }
+      .ghost-btn {
+        height: 58px; padding: 0 18px; border-radius: 12px; cursor: pointer;
+        font-family: inherit; font-size: .98rem; font-weight: 700;
+        background: transparent; color: #eef4fa; border: 1.5px solid #4a6a8a;
+      }
+      .ghost-btn:hover { border-color: #8fb0cf; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: .9rem; color: #b9cddd; }
+      .chip {
+        border: 1px solid #4a6a8a; background: rgba(255,255,255,.06); color: #eef4fa;
+        border-radius: 999px; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: .92rem; min-height: 36px;
+      }
+      .chip:hover { background: rgba(255,255,255,.14); }
+      .panel-note { margin: 14px 0 0; font-size: .9rem; color: #9fb8cf; }
+
+      /* ---------- sections & cards ---------- */
+      .group { margin-top: 34px; }
+      .group-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+      .group-head h2 { margin: 0; font-size: 1.28rem; font-weight: 900; color: var(--navy); }
+      .group-head .count { font-family: "IBM Plex Mono", monospace; font-size: .85rem; color: var(--muted); }
+      .group-desc { margin: 0 0 16px; color: var(--muted); font-size: .95rem; max-width: 72ch; }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      @media (max-width: 1020px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .wrap { padding: 14px 12px 48px; } .search-panel { padding: 20px 16px 18px; } }
+
+      .card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+        padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow);
+      }
+      .card-top { display: flex; align-items: center; gap: 10px; }
+      .code {
+        font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: .82rem;
+        background: var(--navy); color: #fff; border-radius: 7px; padding: 3px 8px; letter-spacing: .06em;
+      }
+      @media (prefers-color-scheme: dark) { .code { background: #24507e; } }
+      .card-top h3 { margin: 0; font-size: 1.18rem; font-weight: 900; }
+      .badge { margin-left: auto; font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+      .badge.auto { background: var(--teal-soft); color: var(--teal); }
+      .badge.manual { background: var(--amber-soft); color: var(--amber); }
+      .badge.pdf { background: var(--slate-soft); color: var(--muted); }
+      .system { margin: 0; font-weight: 700; color: var(--navy-2); font-size: .95rem; }
+      .how { margin: 0; font-size: .93rem; }
+      .note { margin: 0; font-size: .86rem; color: var(--muted); }
+      .term-row { display: flex; gap: 8px; margin-top: auto; }
+      .term-row label { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+      .term-row input {
+        width: 100%; height: 42px; border-radius: 9px; border: 1.5px solid var(--line);
+        background: var(--panel-2); color: var(--ink); padding: 0 12px;
+        font-family: inherit; font-size: .98rem; font-weight: 700; outline: none;
+      }
+      .term-row input:focus { border-color: var(--focus); }
+      .term-row input.edited { border-color: var(--amber); }
+      .copy-btn {
+        align-self: flex-end; height: 42px; padding: 0 14px; border-radius: 9px; cursor: pointer;
+        border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+        font-family: inherit; font-weight: 700; font-size: .9rem; white-space: nowrap;
+      }
+      .copy-btn:hover { border-color: var(--focus); color: var(--focus); }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      a.btn {
+        display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+        border-radius: 10px; padding: 9px 16px; font-weight: 900; font-size: .96rem;
+        background: var(--navy); color: #fff;
+      }
+      @media (prefers-color-scheme: dark) { a.btn { background: #24507e; } }
+      a.btn:hover { filter: brightness(1.15); }
+      a.btn.secondary { background: var(--panel-2); color: var(--navy-2); border: 1.5px solid var(--line); font-weight: 700; }
+      a.btn.secondary:hover { border-color: var(--focus); color: var(--focus); filter: none; }
+      .host { font-family: "IBM Plex Mono", monospace; font-size: .76rem; color: var(--muted); word-break: break-all; }
+
+      .foot {
+        margin-top: 40px; background: var(--panel); border: 1px solid var(--line);
+        border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow);
+      }
+      .foot h2 { margin: 0 0 10px; font-size: 1.12rem; font-weight: 900; color: var(--navy); }
+      .foot ul { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; font-size: .94rem; }
+      .toast {
+        position: fixed; left: 50%; bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 16px); background: var(--navy); color: #fff;
+        padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: .94rem;
+        opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 50;
+        max-width: calc(100vw - 32px); text-align: center; box-shadow: var(--shadow);
+      }
+      @media (prefers-color-scheme: dark) { .toast { background: #24507e; } }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="search-panel" aria-label="查詢">
+        <h1>13 國海關案例，一格查全部入口</h1>
+        <p class="sub">打關鍵字或稅號，下面 13 國官方查詢按鈕會跟著換。能自動帶關鍵字的直接開結果；不能帶的開官方搜尋頁，貼上即可。</p>
+        <div class="search-row">
+          <div class="search-box">
+            <input id="q" type="text" placeholder="例如 pasta、macaron、義大利麵 或 1905.90" autocomplete="off" />
+            <span class="mode-tag" id="modeTag">關鍵字模式</span>
+          </div>
+          <button class="big-btn" id="openAuto" type="button">一次開啟美國・英國・歐盟</button>
+          <button class="ghost-btn" id="copyList" type="button">複製查詢清單</button>
+        </div>
+        <div class="chips">
+          <span>試試看：</span>
+          <button class="chip" type="button" data-q="pasta">pasta</button>
+          <button class="chip" type="button" data-q="macaron">macaron</button>
+          <button class="chip" type="button" data-q="1905.90">1905.90</button>
+          <button class="chip" type="button" data-q="coconut water">coconut water</button>
+          <button class="chip" type="button" data-q="芒果乾">芒果乾</button>
+        </div>
+        <p class="panel-note">這頁只連官方網站，不經第三方案例庫。每國卡片上的查詢詞可以自己改（例如南韓改打韓文 파스타、日本改打日文 パスタ），改過的國家不會被上面的搜尋格覆蓋。</p>
+      </section>
+
+      <div id="groups"></div>
+
+      <section class="foot" aria-label="使用提醒">
+        <h2>查的時候記得</h2>
+        <ul>
+          <li><strong>語言：</strong>英文關鍵字最適合美國、英國、歐盟、加拿大、菲律賓、印度、澳洲；南韓查韓文、日本查日文、泰國查泰文、越南查越南文、中國查簡體、台灣查繁體，命中率差很多。</li>
+          <li><strong>稅號模式：</strong>打 1905.90 這種數字會自動切換，美國、英國、歐盟直接用稅號查；其他國家把稅號貼進官方搜尋頁的稅號欄。</li>
+          <li><strong>引用案例：</strong>記完整編號（美國 NY／HQ、歐盟 BTI 全號、英國 9 位數、南韓參照編號、日本登録番号、印度 CAAR 全號），不要只記稅號。</li>
+          <li><strong>查不到 ≠ 沒有：</strong>越南、印度、澳洲沒有關鍵字搜尋站，台灣單一窗口也常擋自動存取；查不到先換同義詞或該國語言再查。</li>
+          <li>要我幫你把 13 國結果整理成「最有可能的稅則」最終分析，回 Muse 給我關鍵字，或用「海關案例自動查詢」空間。</li>
+        </ul>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      var GROUPS = [
+        {
+          id: "auto",
+          title: "可自動帶關鍵字",
+          desc: "按下去直接開該國官方搜尋結果，關鍵字或稅號已經帶好。歐盟要兩步：先開官方入口建立連線，再開帶關鍵字的結果頁。",
+        },
+        {
+          id: "manual",
+          title: "開官方搜尋頁，貼上查詢詞",
+          desc: "這些國家的官方系統不接受網址帶關鍵字。先按「複製」複製該國查詢詞，再開官方頁貼進搜尋欄。",
+        },
+        {
+          id: "pdf",
+          title: "沒有搜尋站：官方 PDF／清單",
+          desc: "越南、印度、澳洲沒有關鍵字案例查詢介面，案例以官方 PDF 公布。用限定官方網域搜尋找 PDF，或開官方清單後 Ctrl+F 找關鍵字。",
+        },
+      ];
+
+      function enc(s) { return encodeURIComponent(s); }
+      function digits(s) { return s.replace(/\D/g, ""); }
+      function siteSearch(query) {
+        return "https://www.google.com/search?q=" + enc(query);
+      }
+
+      var COUNTRIES = [
+        {
+          code: "US", name: "美國", group: "auto", badge: "自動帶入", badgeClass: "auto",
+          system: "CBP CROSS 裁定資料庫",
+          how: "關鍵字或稅號直接查，結果依相關性排序。編號如 NY N366044、HQ H035563；查到後注意有沒有被修改或撤銷（revoked／modified）。",
+          host: "rulings.cbp.gov",
+          termLabel: "查詢詞（英文／稅號）",
+          primary: function (t) {
+            return {
+              label: "查美國 CROSS",
+              url: "https://rulings.cbp.gov/search?term=" + enc(t) + "&collection=ALL&sortBy=RELEVANCE&pageSize=30&page=1",
+            };
+          },
+          extras: [{ label: "CROSS 首頁", url: "https://rulings.cbp.gov/" }],
+        },
+        {
+          code: "UK", name: "英國", group: "auto", badge: "自動帶入", badgeClass: "auto",
+          system: "HMRC ATaR 預先稅則裁定",
+          how: "關鍵字、稅號或裁定編號直接查。編號為 9 位數字（如 600011867），結果含產品描述、稅號與效期。",
+          host: "www.tax.service.gov.uk",
+          termLabel: "查詢詞（英文／稅號）",
+          primary: function (t) {
+            return {
+              label: "查英國 ATaR",
+              url: "https://www.tax.service.gov.uk/search-for-advance-tariff-rulings/search?query=" + enc(t),
+            };
+          },
+          extras: [{ label: "ATaR 搜尋頁", url: "https://www.tax.service.gov.uk/search-for-advance-tariff-rulings/search" }],
+        },
+        {
+          code: "EU", name: "歐盟", group: "auto", badge: "自動帶入（兩步）", badgeClass: "auto",
+          system: "BTI consultation（EBTI）",
+          how: "只查 BTI consultation。先按「① 開官方入口」建立連線（開新分頁就好），再按「② 看查詢結果」；跳過第一步結果頁會出錯。BTI 編號要記完整，如 DEBTI3668/24-1。",
+          note: "產品描述是核發國語言：英文查不到時，換法文或德文詞再查一次。",
+          host: "ec.europa.eu",
+          termLabel: "查詢詞（英文／稅號）",
+          primary: function (t, mode) {
+            var p = [
+              "viewVal=", "totalRecords=", "Lang=en", "offset=1", "allRecords=0",
+              "refcountry=", "reference=", "valstartdate=", "valstartdateto=",
+              "valenddate=", "valenddateto=", "suppldate=",
+              "nomenc=" + (mode === "hs" ? enc(digits(t)) : ""),
+              "nomencto=", "keywordsearch=", "excludekeywordsearch=",
+              "descript=" + (mode === "hs" ? "" : enc(t)),
+              "orderby=", "exclude=", "keywordmatchrule=true",
+              "specialkeyword=", "excludespecialkeyword=",
+              "includeinvalid=false", "isVisitedRef=false",
+              "random=" + String(Math.floor(Math.random() * 10000000) + 1),
+            ].join("&");
+            return {
+              label: "② 看歐盟 BTI 結果",
+              url: "https://ec.europa.eu/taxation_customs/dds2/ebti/ebti_list.jsp?" + p,
+            };
+          },
+          extras: [
+            { label: "① 開官方入口（先按）", url: "https://ec.europa.eu/taxation_customs/dds2/ebti/ebti_consultation.jsp?Lang=en", first: true },
+          ],
+        },
+        {
+          code: "KR", name: "南韓", group: "manual", badge: "貼上查詢", badgeClass: "manual",
+          system: "CLIP 世界HS＞品目分類國內案例＞全部",
+          how: "開入口後在品名（품명）欄貼上查詢詞。案例以韓文為主：英文 pasta 要改查韓文 파스타，只用英文會漏掉；品名欄有時有英文名，可兩個都試。",
+          host: "unipass.customs.go.kr",
+          termLabel: "查詢詞（韓文最佳）",
+          primary: function () {
+            return {
+              label: "開南韓 CLIP 案例查詢",
+              url: "https://unipass.customs.go.kr/clip/index.do?opnurl=/prlstclsfsrch/openULS0203042S.do",
+            };
+          },
+          extras: [],
+        },
+        {
+          code: "JP", name: "日本", group: "manual", badge: "貼上查詢", badgeClass: "manual",
+          system: "稅關 事前教示（品目分類）",
+          how: "開關鍵字検索画面，選「全項目」或「一般的品名」貼上查詢詞。日文最佳（如 パスタ）；也有英文版搜尋頁。案例有登録番号與税番。",
+          host: "www.customs.go.jp",
+          termLabel: "查詢詞（日文最佳）",
+          primary: function () {
+            return { label: "開日本事前教示檢索", url: "https://www.customs.go.jp/searchsv/jitsv001.jsp" };
+          },
+          extras: [
+            { label: "英文版檢索", url: "https://www.customs.go.jp/searchsv/jitsv002.jsp" },
+            { label: "事前教示說明", url: "https://www.customs.go.jp/tetsuzuki/bunrui/" },
+          ],
+        },
+        {
+          code: "TW", name: "台灣", group: "manual", badge: "貼上查詢", badgeClass: "manual",
+          system: "GC431 稅則預審／GC421 稅則疑義／GC441 WCO 彙編",
+          how: "關港貿單一窗口免登入。GC431 查預審案例、GC421 查疑義案例，貼上貨名關鍵字或稅號；GC441 是 WCO 分類決定中譯彙編 PDF 清單（46 項），無搜尋功能，下載後 Ctrl+F。",
+          note: "單一窗口有時連不上或很慢，換個時間再試；案例記發文文號（如 115CA0075）。",
+          host: "portal.sw.nat.gov.tw",
+          termLabel: "查詢詞（繁體中文／稅號）",
+          primary: function () {
+            return { label: "開 GC431 稅則預審", url: "https://portal.sw.nat.gov.tw/APGQ/GC431" };
+          },
+          extras: [
+            { label: "GC421 稅則疑義", url: "https://portal.sw.nat.gov.tw/APGQ/GC421" },
+            { label: "GC441 WCO 彙編", url: "https://portal.sw.nat.gov.tw/APGQ/GC441" },
+          ],
+        },
+        {
+          code: "CN", name: "中國", group: "manual", badge: "貼上查詢", badgeClass: "manual",
+          system: "归类预裁定（海關政務服務平台）",
+          how: "用 http 開（https 打不開），查简体中文詞。官方站常擋境外存取，連不上時稍後再試；查自己企業的決定書需登入平台。",
+          host: "online.customs.gov.cn",
+          termLabel: "查詢詞（简体中文／稅號）",
+          primary: function () {
+            return { label: "開中國海關政務服務平台", url: "http://online.customs.gov.cn/" };
+          },
+          extras: [{ label: "海關總署（http）", url: "http://www.customs.gov.cn/" }],
+        },
+        {
+          code: "TH", name: "泰國", group: "manual", badge: "貼上查詢", badgeClass: "manual",
+          system: "綜合稅則資料庫（Integrated Tariff Database）",
+          how: "用 http 開（https 打不開）。以稅則查詢為主、公開判例有限；關鍵字用泰文或稅號查。",
+          host: "itd.customs.go.th",
+          termLabel: "查詢詞（泰文／稅號）",
+          primary: function () {
+            return { label: "開泰國綜合稅則資料庫", url: "http://itd.customs.go.th/igtf/viewerImportTariff.do?param=main" };
+          },
+          extras: [],
+        },
+        {
+          code: "CA", name: "加拿大", group: "manual", badge: "官方頁＋限定搜尋", badgeClass: "manual",
+          system: "CBSA Advance Rulings 預先裁定",
+          how: "公開頁面以制度說明為主，個別裁定公開程度有限。先看官方預先裁定頁，再用限定官方網域搜尋找公開裁定文件。",
+          host: "www.cbsa-asfc.gc.ca",
+          termLabel: "查詢詞（英文／稅號）",
+          primary: function () {
+            return { label: "開 CBSA 預先裁定頁", url: "https://www.cbsa-asfc.gc.ca/import/ar-da/menu-eng.html" };
+          },
+          extras: [
+            {
+              label: "限定官方網域搜尋",
+              url: function (t) { return siteSearch("site:cbsa-asfc.gc.ca advance ruling tariff classification " + t); },
+            },
+          ],
+        },
+        {
+          code: "PH", name: "菲律賓", group: "manual", badge: "官方存檔＋限定搜尋", badgeClass: "manual",
+          system: "TCC/AR 預先裁定（關稅委員會）",
+          how: "TCC/AR 裁定有編號、可引用。委員會存檔只有 2004–2021 年，近年裁定公布在海關站公告；用限定官方網域搜尋找近年 PDF。",
+          host: "tariffcommission.gov.ph／customs.gov.ph",
+          termLabel: "查詢詞（英文／稅號）",
+          primary: function () {
+            return { label: "開 TCC 裁定存檔（2004–2021）", url: "https://tariffcommission.gov.ph/tcc-rulings-issued/" };
+          },
+          extras: [
+            { label: "菲律賓海關", url: "https://customs.gov.ph/" },
+            {
+              label: "限定官方網域搜尋",
+              url: function (t) { return siteSearch("site:customs.gov.ph TCC/AR advance ruling " + t); },
+            },
+          ],
+        },
+        {
+          code: "VN", name: "越南", group: "pdf", badge: "官方通知 PDF", badgeClass: "pdf",
+          system: "xác định trước mã số 預先核定通知",
+          how: "越南沒有案例查詢網站。預先核定通知以 PDF 公布在官方 files.customs.gov.vn（文號 …/TB-TCHQ）；用限定官方網域搜尋，查詢詞用越南文或英文產品名。",
+          note: "下方範例 PDF 只是單一案例，不是查詢入口。命中屬申請人個案通知。",
+          host: "files.customs.gov.vn",
+          termLabel: "查詢詞（越南文／英文）",
+          primary: function (t) {
+            return {
+              label: "限定官方網域搜尋通知 PDF",
+              url: siteSearch('site:files.customs.gov.vn "xác định trước mã số" ' + t),
+            };
+          },
+          extras: [
+            { label: "範例案例 PDF（非查詢入口）", url: "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2024/12/26/6490.pdf" },
+          ],
+        },
+        {
+          code: "IN", name: "印度", group: "pdf", badge: "官方裁定 PDF", badgeClass: "pdf",
+          system: "CAAR 預先裁定（CBIC 官方 PDF）",
+          how: "CAAR 裁定以官方 PDF 公開於 CBIC 官網，有完整編號（如 CAAR/Mum/ARC/163/2025-26），但沒有專門查詢介面。用限定官方網域搜尋找裁定 PDF。",
+          note: "下方範例 PDF 只是單一案例，不是查詢入口。",
+          host: "www.cbic.gov.in",
+          termLabel: "查詢詞（英文／稅號）",
+          primary: function (t) {
+            return {
+              label: "限定官方網域搜尋 CAAR 裁定",
+              url: siteSearch("site:cbic.gov.in CAAR " + t),
+            };
+          },
+          extras: [
+            { label: "範例案例 PDF（非查詢入口）", url: "https://www.cbic.gov.in/content/anotherfile/media/CONTENTREPO/CAAR/caar-mum-163-24032026.pdf" },
+          ],
+        },
+        {
+          code: "AU", name: "澳洲", group: "pdf", badge: "官方先例清單 PDF", badgeClass: "pdf",
+          system: "ABF List of Current Precedents",
+          how: "開官方先例清單 PDF（344 筆）後按 Ctrl+F 找關鍵字或稅號；每筆有 precedent 編號、稅號與分類理由。",
+          note: "非拘束力的公開建議，不是正式裁定；清單停在 2022-01-11 未再更新，只作參考。",
+          host: "www.abf.gov.au",
+          termLabel: "查詢詞（英文／稅號，開 PDF 後 Ctrl+F）",
+          primary: function () {
+            return {
+              label: "開先例清單 PDF",
+              url: "https://www.abf.gov.au/tariff-classification-subsite/files/list-current-precedents.pdf",
+            };
+          },
+          extras: [
+            {
+              label: "Tariff public advice 官方頁",
+              url: "https://www.abf.gov.au/importing-exporting-and-manufacturing/tariff-classification/tariff-public-advice-products",
+            },
+          ],
+        },
+      ];
+
+      var qInput = document.getElementById("q");
+      var modeTag = document.getElementById("modeTag");
+      var toastEl = document.getElementById("toast");
+      var toastTimer = null;
+      var cards = {}; // code -> {country, termInput, primaryA, extraAs:[{def,a}]}
+
+      function currentMode() {
+        var q = qInput.value.trim();
+        return /^[\d.\-\s]+$/.test(q) && digits(q).length >= 4 ? "hs" : "keyword";
+      }
+
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
+      }
+
+      function copyText(text, msg) {
+        function done() { toast(msg || ("已複製：" + text)); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { toast("複製失敗，請手動選取文字複製"); }
+          document.body.removeChild(ta);
+        }
+      }
+
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      }
+
+      function build() {
+        var root = document.getElementById("groups");
+        GROUPS.forEach(function (g) {
+          var sec = el("section", "group");
+          var head = el("div", "group-head");
+          var inGroup = COUNTRIES.filter(function (c) { return c.group === g.id; });
+          head.appendChild(el("h2", null, g.title));
+          head.appendChild(el("span", "count", inGroup.length + " 國"));
+          sec.appendChild(head);
+          sec.appendChild(el("p", "group-desc", g.desc));
+          var grid = el("div", "grid");
+          inGroup.forEach(function (c) { grid.appendChild(buildCard(c)); });
+          sec.appendChild(grid);
+          root.appendChild(sec);
+        });
+      }
+
+      function buildCard(c) {
+        var card = el("article", "card");
+        var top = el("div", "card-top");
+        top.appendChild(el("span", "code", c.code));
+        top.appendChild(el("h3", null, c.name));
+        top.appendChild(el("span", "badge " + c.badgeClass, c.badge));
+        card.appendChild(top);
+        card.appendChild(el("p", "system", c.system));
+        card.appendChild(el("p", "how", c.how));
+        if (c.note) card.appendChild(el("p", "note", c.note));
+
+        var termRow = el("div", "term-row");
+        var label = el("label", null, c.termLabel);
+        var input = document.createElement("input");
+        input.type = "text";
+        input.autocomplete = "off";
+        input.setAttribute("aria-label", c.name + "查詢詞");
+        label.appendChild(input);
+        termRow.appendChild(label);
+        var copyBtn = el("button", "copy-btn", "複製");
+        copyBtn.type = "button";
+        copyBtn.addEventListener("click", function () {
+          if (!input.value.trim()) { toast("先在上方搜尋格打關鍵字，或直接在這格輸入"); input.focus(); return; }
+          copyText(input.value.trim());
+        });
+        termRow.appendChild(copyBtn);
+        card.appendChild(termRow);
+
+        var actions = el("div", "actions");
+        var entry = { country: c, termInput: input, primaryA: null, extraAs: [] };
+        // EU step 1 (first:true) renders before the primary button.
+        c.extras.filter(function (x) { return x.first; }).forEach(function (x) {
+          var a = el("a", "btn secondary", x.label);
+          a.target = "_blank"; a.rel = "noopener noreferrer";
+          actions.appendChild(a);
+          entry.extraAs.push({ def: x, a: a });
+        });
+        var primaryA = el("a", "btn", "");
+        primaryA.target = "_blank"; primaryA.rel = "noopener noreferrer";
+        actions.appendChild(primaryA);
+        entry.primaryA = primaryA;
+        c.extras.filter(function (x) { return !x.first; }).forEach(function (x) {
+          var a = el("a", "btn secondary", x.label);
+          a.target = "_blank"; a.rel = "noopener noreferrer";
+          actions.appendChild(a);
+          entry.extraAs.push({ def: x, a: a });
+        });
+        card.appendChild(actions);
+        card.appendChild(el("div", "host", c.host));
+
+        input.addEventListener("input", function () {
+          input.dataset.edited = input.value.trim() === qInput.value.trim() ? "" : "1";
+          input.classList.toggle("edited", !!input.dataset.edited);
+          refreshCard(entry);
+        });
+        cards[c.code] = entry;
+        return card;
+      }
+
+      function refreshCard(entry) {
+        var c = entry.country;
+        var term = entry.termInput.value.trim() || qInput.value.trim();
+        var mode = currentMode();
+        var p = c.primary(term, mode);
+        entry.primaryA.textContent = p.label + " ↗";
+        entry.primaryA.href = p.url;
+        entry.extraAs.forEach(function (x) {
+          x.a.href = typeof x.def.url === "function" ? x.def.url(term, mode) : x.def.url;
+        });
+      }
+
+      function refreshAll() {
+        var q = qInput.value.trim();
+        modeTag.textContent = currentMode() === "hs" ? "稅號模式" : "關鍵字模式";
+        Object.keys(cards).forEach(function (code) {
+          var entry = cards[code];
+          if (!entry.termInput.dataset.edited) {
+            entry.termInput.value = q;
+            entry.termInput.classList.remove("edited");
+          }
+          refreshCard(entry);
+        });
+      }
+
+      build();
+      refreshAll();
+      qInput.addEventListener("input", refreshAll);
+      qInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); openAuto(); }
+      });
+      document.querySelectorAll(".chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          qInput.value = chip.dataset.q;
+          refreshAll();
+          qInput.focus();
+        });
+      });
+
+      function openAuto() {
+        if (!qInput.value.trim()) { toast("先打關鍵字或稅號"); qInput.focus(); return; }
+        var opened = 0;
+        ["US", "UK"].forEach(function (code) {
+          if (window.open(cards[code].primaryA.href, "_blank", "noopener")) opened++;
+        });
+        // EU needs the consultation page first to establish the session.
+        var euFirst = cards.EU.extraAs[0].a.href;
+        if (window.open(euFirst, "_blank", "noopener")) opened++;
+        if (opened < 3) {
+          toast("瀏覽器擋了部分分頁：請允許這個網站開新分頁，或逐一按各國按鈕");
+        } else {
+          toast("已開美國、英國結果與歐盟入口；歐盟再回來按「② 看歐盟 BTI 結果」");
+        }
+      }
+      document.getElementById("openAuto").addEventListener("click", openAuto);
+
+      document.getElementById("copyList").addEventListener("click", function () {
+        var q = qInput.value.trim();
+        if (!q) { toast("先打關鍵字或稅號"); qInput.focus(); return; }
+        var lines = [
+          "海關案例查詢：" + q + "（" + (currentMode() === "hs" ? "稅號" : "關鍵字") + "）",
+          "",
+        ];
+        COUNTRIES.forEach(function (c) {
+          var entry = cards[c.code];
+          var term = entry.termInput.value.trim() || q;
+          lines.push(c.name + "（" + c.system + "）查詢詞：" + term);
+          lines.push("  " + entry.primaryA.href);
+        });
+        copyText(lines.join("\n"), "已複製 13 國查詢清單");
+      });
+    </script>
+  </body>
+</html>
