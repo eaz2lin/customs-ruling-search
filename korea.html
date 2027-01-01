@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>南韓海關案例查詢</title>
+<style>
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;margin:0;background:#f4f6fb;color:#1f2937}
+.wrap{max-width:860px;margin:0 auto;padding:36px 16px 56px}
+.panel{background:#fff;border:1px solid #dbe3f0;border-top:6px solid #a85d5d;border-radius:16px;padding:28px}
+h1{margin:0 0 6px;font-size:26px;font-weight:700;color:#0047a0}
+.sub{margin:0 0 18px;color:#6b7280}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:220px;font-size:17px;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:#1f2937}
+button{font-size:16px;font-weight:700;padding:12px 22px;border:0;border-radius:10px;background:#a85d5d;color:#fff;cursor:pointer}
+.note{margin:14px 0 0;color:#9ca3af;font-size:13px}
+.results{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:24px 28px;margin-top:16px}
+.results h2{margin:0 0 10px;font-size:18px}
+.case{border-top:1px solid #f0f1f3;padding:12px 0}
+.case:first-of-type{border-top:0}
+.ref{font-weight:700}
+.tariff{background:#e8effa;color:#0047a0;border-radius:6px;padding:1px 7px;font-weight:700}
+.title{margin-top:4px;color:#374151}
+.why{color:#9ca3af;font-size:13px;margin-top:3px}
+a{color:#0047a0}
+.detail-btn{font-size:14px;padding:6px 14px;margin-top:8px;background:#eff6ff;color:#1d4ed8}
+.detail{margin-top:10px;background:#f9fafb;border:1px solid #eef0f2;border-radius:10px;padding:12px 14px}
+.detail table{border-collapse:collapse;width:100%}
+.detail th{text-align:left;vertical-align:top;color:#6b7280;font-weight:600;padding:5px 12px 5px 0;white-space:nowrap;width:90px}
+.detail td{padding:5px 0;color:#1f2937;white-space:pre-wrap;word-break:break-word}
+.print-btn{font-size:14px;padding:6px 14px;margin:8px 0 0 8px;background:#fdf2f2;color:#a85d5d}
+#print-area{display:none}
+@media print{
+  body{background:#fff}
+  .wrap{display:none}
+  #print-area{display:block;padding:8px 4px;color:#000}
+  #print-area h1{font-size:20px;color:#000;margin:0 0 4px}
+  #print-area .p-sub{color:#444;margin:0 0 14px;font-size:13px}
+  #print-area .p-head{font-size:16px;margin:0 0 6px}
+  #print-area .p-title{margin:0 0 12px}
+  #print-area table{border-collapse:collapse;width:100%}
+  #print-area th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}
+  #print-area td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}
+  #print-area .p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <h1>南韓海關案例查詢</h1>
+    <p class="sub">打關鍵字或稅號，按查詢，南韓 CLIP 官方案例直接顯示在下面，不用開南韓海關網站。</p>
+    <div class="row">
+      <input id="q" type="text" placeholder="例如 파스타、pasta 或 1902.19" autocomplete="off" />
+      <button id="go" type="button">查詢南韓</button>
+    </div>
+    <p class="note">韓文關鍵字命中率最高（파스타＝義大利麵、팝콘＝爆米花）。只查南韓海關官方 CLIP 品目分類國內案例。</p>
+  </div>
+  <div class="results">
+    <h2>查詢結果</h2>
+    <div id="res">還沒查詢。在上面打關鍵字，按「查詢南韓」，案例會顯示在這裡。</div>
+  </div>
+</div>
+<div id="print-area"></div>
+<script>
+(function(){
+  var WORKER="https://customs-search.eaz2lin.workers.dev";
+  var q=document.getElementById("q"), res=document.getElementById("res");
+  function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  async function search(){
+    var term=q.value.trim();
+    if(!term){res.textContent="先打關鍵字或稅號。";return;}
+    res.textContent="查詢中…";
+    try{
+      var r=await fetch(WORKER+"/?q="+encodeURIComponent(term)+"&countries=KR");
+      var j=await r.json();
+      var kr=(j.results||[])[0]||{};
+      if(kr.status==="ok"&&kr.cases&&kr.cases.length){
+        var html="<p>查到 "+esc(kr.total||kr.cases.length)+" 件（顯示前 "+kr.cases.length+" 件）</p>";
+        kr.cases.forEach(function(c,i){
+          var id=c.rrdcNo||((c.url||"").match(/rrdcNo=(\d+)/)||[])[1]||"";
+          html+='<div class="case"><span class="ref">'+esc(c.ref)+'</span> <span class="tariff">'+esc(c.tariff)+'</span>'
+            +'<div class="title">'+esc(c.title)+'</div>'
+            +'<div class="why">'+esc(c.why)+'｜<a href="'+esc(c.url)+'" target="_blank" rel="noopener">開啟官方原文</a></div>'
+            +(id?'<button type="button" class="detail-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'">看案例內容</button>'
+            +'<button type="button" class="print-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'" data-ref="'+esc(c.ref)+'" data-tariff="'+esc(c.tariff)+'" data-title="'+esc(c.title)+'" data-url="'+esc(c.url)+'">列印這件</button>'
+            +'<div class="detail" id="detail-'+i+'" hidden></div>':"")
+            +'</div>';
+        });
+        res.innerHTML=html;
+      }else if(kr.status==="not_found"){
+        res.textContent="南韓 CLIP 查無符合「"+term+"」的案例。換韓文關鍵字或同義詞再查（查不到不代表沒有）。";
+      }else{
+        res.textContent="查詢失敗："+(kr.note||"後台連不上南韓官方網站")+"（不代表沒有案例，請再按一次查詢）";
+      }
+    }catch(e){
+      res.textContent="後台連不上，請再按一次查詢。";
+    }
+  }
+  var detailCache={};
+  async function loadDetail(id,box){
+    if(detailCache[id]) return detailCache[id];
+    var r=await fetch(WORKER+"/?detail=KR&rrdcNo="+encodeURIComponent(id));
+    var j=await r.json();
+    if(j.ok&&j.fields&&j.fields.length){
+      detailCache[id]=j;
+      if(box){
+        box.innerHTML="<table>"+j.fields.map(function(f){
+          return "<tr><th>"+esc(f.label)+"</th><td>"+esc(f.value)+"</td></tr>";
+        }).join("")+"</table>";
+        box.dataset.loaded="1";
+      }
+      return j;
+    }
+    throw new Error(j.note||"案例內容載入失敗，請再按一次。");
+  }
+  res.addEventListener("click",async function(e){
+    var pbtn=e.target.closest(".print-btn");
+    if(pbtn){
+      var pbox=document.getElementById(pbtn.dataset.box);
+      pbtn.disabled=true; pbtn.textContent="載入中…";
+      try{
+        var j=await loadDetail(pbtn.dataset.id,pbox);
+        var today=new Date().toISOString().slice(0,10);
+        document.getElementById("print-area").innerHTML=
+          "<h1>南韓海關案例</h1>"
+          +'<p class="p-sub">資料來源：南韓海關 CLIP 官方品目分類國內案例（查詢日期 '+today+"）</p>"
+          +'<p class="p-head"><b>'+esc(pbtn.dataset.ref)+"</b>　稅號 "+esc(pbtn.dataset.tariff)+"</p>"
+          +'<p class="p-title">'+esc(pbtn.dataset.title)+"</p>"
+          +"<table>"+j.fields.map(function(f){
+              return "<tr><th>"+esc(f.label)+"</th><td>"+esc(f.value)+"</td></tr>";
+            }).join("")+"</table>"
+          +'<p class="p-src">官方原文：'+esc(j.url||pbtn.dataset.url)+"</p>";
+        window.print();
+      }catch(err){
+        alert(err.message||"案例內容載入失敗，請再按一次。");
+      }
+      pbtn.disabled=false; pbtn.textContent="列印這件";
+      return;
+    }
+    var btn=e.target.closest(".detail-btn"); if(!btn) return;
+    var box=document.getElementById(btn.dataset.box);
+    if(!box.hidden){box.hidden=true;btn.textContent="看案例內容";return;}
+    box.hidden=false; btn.textContent="收起內容";
+    if(box.dataset.loaded) return;
+    box.textContent="載入案例內容中…";
+    try{ await loadDetail(btn.dataset.id,box); }
+    catch(err){ box.textContent=err.message||"後台連不上，請再按一次。"; }
+  });
+  document.getElementById("go").addEventListener("click",search);
+  q.addEventListener("keydown",function(e){if(e.key==="Enter")search();});
+})();
+</script>
+</body>
+</html>
