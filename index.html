@@ -182,8 +182,8 @@
   <body>
     <main class="wrap">
       <section class="search-panel" aria-label="查詢">
-        <h1>13 國海關案例，一格查全部入口</h1>
-        <p class="sub">打關鍵字或稅號，下面 13 國官方查詢按鈕會跟著換。能自動帶關鍵字的直接開結果；不能帶的開官方搜尋頁，貼上即可。</p>
+        <h1>13 國海關案例，一鍵查詢</h1>
+        <p class="sub">打關鍵字或稅號，按「查詢全部國家」，查到的案例直接顯示在下面，不會跳出其他國家網頁。</p>
         <div class="search-row">
           <div class="search-box">
             <input id="q" type="text" placeholder="例如 pasta、macaron、義大利麵 或 1905.90" autocomplete="off" />
@@ -204,12 +204,15 @@
       </section>
 
       
-      <section class="foot" id="workerPanel" aria-label="後台查詢設定">
-        <h2>後台查詢（一個搜尋框查各國）</h2>
-        <p style="margin:0 0 10px">把 Cloudflare Worker 的網址貼在這裡（只存這台電腦的瀏覽器）。南韓、美國、英國、歐盟由後台自動查官方網站；其他國家顯示官方入口人工查。結果只做依稅則分組與計數，不是 AI 最終分析。</p>
-        <div class="term-row"><label>Worker 網址<input id="workerUrl" type="url" placeholder="https://customs-search.你的帳號.workers.dev" /></label>
-        <button class="copy-btn" id="saveWorker" type="button">儲存</button></div>
-        <div id="results" style="margin-top:16px"></div>
+      <section class="foot" id="workerPanel" aria-label="查詢結果">
+        <h2>查詢結果</h2>
+        <div id="results"><p style="margin:0">還沒查詢。在上面打關鍵字，按「查詢全部國家」，案例會顯示在這裡。</p></div>
+        <details style="margin-top:16px">
+          <summary>後台設定（不用改）</summary>
+          <p style="margin:10px 0">南韓、美國、英國、歐盟由後台自動查官方網站；其他國家顯示官方入口人工查。結果只做依稅則分組與計數，不是 AI 最終分析。</p>
+          <div class="term-row"><label>Worker 網址<input id="workerUrl" type="url" placeholder="https://customs-search.你的帳號.workers.dev" /></label>
+          <button class="copy-btn" id="saveWorker" type="button">儲存</button></div>
+        </details>
       </section>
 
       <div id="groups"></div>
@@ -613,7 +616,7 @@
       refreshAll();
       qInput.addEventListener("input", refreshAll);
       qInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); openAuto(); }
+        if (e.key === "Enter") { e.preventDefault(); document.getElementById("searchAll").click(); }
       });
       document.querySelectorAll(".chip").forEach(function (chip) {
         chip.addEventListener("click", function () {
@@ -623,22 +626,6 @@
         });
       });
 
-      function openAuto() {
-        if (!qInput.value.trim()) { toast("先打關鍵字或稅號"); qInput.focus(); return; }
-        var opened = 0;
-        ["US", "UK"].forEach(function (code) {
-          if (window.open(cards[code].primaryA.href, "_blank", "noopener")) opened++;
-        });
-        // EU needs the consultation page first to establish the session.
-        var euFirst = cards.EU.extraAs[0].a.href;
-        if (window.open(euFirst, "_blank", "noopener")) opened++;
-        if (opened < 3) {
-          toast("瀏覽器擋了部分分頁：請允許這個網站開新分頁，或逐一按各國按鈕");
-        } else {
-          toast("已開美國、英國結果與歐盟入口；歐盟再回來按「② 看歐盟 BTI 結果」");
-        }
-      }
-      document.getElementById("openAuto").addEventListener("click", openAuto);
 
       document.getElementById("copyList").addEventListener("click", function () {
         var q = qInput.value.trim();
@@ -670,6 +657,7 @@
     localStorage.setItem('customsWorkerUrl',base);
     var terms=[];document.querySelectorAll('[data-term]').forEach(function(i){if(i.value.trim()&&i.value.trim()!==q)terms.push(i.dataset.term+':'+i.value.trim());});
     res.innerHTML='<p>查詢中…（後台逐國連官方網站，約需數秒）</p>';
+    document.getElementById('workerPanel').scrollIntoView({behavior:'smooth'});
     try{
       var r=await fetch(base+'/?q='+encodeURIComponent(q)+(terms.length?'&terms='+encodeURIComponent(terms.join(',')):''));
       var j=await r.json(); if(j.error) throw new Error(j.error);
