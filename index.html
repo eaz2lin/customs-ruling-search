@@ -366,9 +366,9 @@
           extras: [],
         },
         {
-          code: "JP", name: "日本", group: "manual", badge: "貼上查詢", badgeClass: "manual",
+          code: "JP", name: "日本", group: "manual", badge: "一鍵自動查", badgeClass: "auto",
           system: "稅關 事前教示（品目分類）",
-          how: "開關鍵字検索画面，選「全項目」或「一般的品名」貼上查詢詞。日文最佳（如 パスタ）；也有英文版搜尋頁。案例有登録番号與税番。",
+          how: "不用開日本網站：按上面「查詢全部國家」就直接查日本事前教示，結果出現在案例總表。日文查詢詞命中率最高（如 ポップコーン、パスタ），在下面查詢詞欄改日文；英文多半查不到。官方入口：searchsv/jitsv001.jsp。",
           host: "www.customs.go.jp",
           termLabel: "查詢詞（日文最佳）",
           primary: function () {
@@ -715,7 +715,7 @@
           '<p class="p-head"><b>'+esc(clean(pbtn.dataset.ref))+'</b>\u3000稅號 '+esc(pbtn.dataset.tariff)+'</p>'
           +'<p class="p-title">'+esc(clean(pbtn.dataset.title))+'</p>'
           +'<table>'+j.fields.map(function(f){return '<tr><th>'+esc(clean(f.label))+'</th><td>'+esc(clean(f.value))+'</td></tr>';}).join('')+'</table>'
-          +'<p class="p-src">官方原文：'+esc(j.url||pbtn.dataset.url)+'</p>';
+          +'<p class="p-src">'+esc(j.url||pbtn.dataset.url)+'</p>';
         if(pw&&!pw.closed){
           pw.document.open();
           pw.document.write('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>'+esc(clean(pbtn.dataset.ref))+'</title><style>body{font-family:\'Noto Sans TC\',\'Microsoft JhengHei\',sans-serif;color:#000;padding:24px}h1{font-size:20px;margin:0 0 4px}.p-sub{color:#444;font-size:13px}table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}.p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}</style></head><body>'
@@ -745,6 +745,8 @@
     if(!base){alert('先在下面貼上 Worker 網址並儲存');document.getElementById('workerPanel').scrollIntoView();return;}
     localStorage.setItem('customsWorkerUrl',base);
     var terms=[];document.querySelectorAll('[data-term]').forEach(function(i){if(i.value.trim()&&i.value.trim()!==q)terms.push(i.dataset.term+':'+i.value.trim());});
+    var autoTerms={popcorn:{JP:'ポップコーン',KR:'팝콘',CN:'爆米花'},pasta:{JP:'パスタ',KR:'파스타',CN:'意大利面'},macaron:{JP:'マカロン',KR:'마카롱',CN:'马卡龙'}};
+    var at=autoTerms[q.toLowerCase()];if(at)Object.keys(at).forEach(function(code){if(!terms.some(function(t){return t.indexOf(code+':')===0;}))terms.push(code+':'+at[code]);});
     res.innerHTML='<p>查詢中…（後台逐國連官方網站，約需數秒）</p>';
     document.getElementById('workerPanel').scrollIntoView({behavior:'smooth'});
     try{
@@ -753,21 +755,20 @@
       var chips=j.results.map(function(c){var t={ok:'查到 '+(c.total??c.cases.length)+' 件',not_found:'查不到',failed:'查詢失敗',manual:'人工查'}[c.status];
         return '<span class="badge '+(c.status==='ok'?'auto':'manual')+'" style="margin:2px">'+esc(c.code)+' '+esc(c.name)+'：'+t+'</span>';}).join(' ');
       var groups={},flat=[],seq=0;
-      j.results.forEach(function(c){c.cases.forEach(function(x){var h=(x.tariff||'').replace(/[^0-9]/g,'').slice(0,4)||'稅號未標示';
+      j.results.forEach(function(c){(c.cases||[]).forEach(function(x){var h=(x.tariff||'').replace(/[^0-9]/g,'').slice(0,4)||'稅號未標示';
         var o={c:c,x:x,id:'case-'+(++seq)};flat.push(o);
         (groups[h]=groups[h]||[]).push(o);});});
-      var html='<h3>查詢結果（依稅則前 4 碼分組，僅計數、非最終分析）</h3><p>'+chips+'</p>';
-      if(flat.length){
-        var sorted=flat.slice().sort(function(a,b){
-          var ta=(a.x.tariff||'').replace(/[^0-9]/g,''),tb=(b.x.tariff||'').replace(/[^0-9]/g,'');
-          if(ta!==tb)return ta<tb?-1:1;
-          return a.c.code<b.c.code?-1:(a.c.code>b.c.code?1:0);});
-        html+='<h4>案例總表（'+flat.length+' 件，依稅則排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th></tr></thead><tbody>';
-        sorted.forEach(function(o){
-          var title=clean(o.x.title||''),prev=title.length>80?title.slice(0,80)+'…':title;
-          html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td>'+esc(prev)+(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener" title="開啟官方原文">↗</a>':'')+'</td></tr>';});
-        html+='</tbody></table></div>';
-      }
+      var html='<h3>查詢結果</h3>';
+      var sorted=flat.slice().sort(function(a,b){
+        var ta=(a.x.tariff||'').replace(/[^0-9]/g,''),tb=(b.x.tariff||'').replace(/[^0-9]/g,'');
+        if(ta!==tb)return ta<tb?-1:1;
+        return a.c.code<b.c.code?-1:(a.c.code>b.c.code?1:0);});
+      html+='<h4>案例總表（'+flat.length+' 件，依稅則排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
+      if(sorted.length){sorted.forEach(function(o){
+        var title=clean(o.x.title||o.x.ref||''),prev=title.length>80?title.slice(0,80)+'…':title;
+        html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td>'+esc(prev)+'</td><td>'+(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'')+'</td></tr>';});}
+      else{html+='<tr><td colspan="4">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
+      html+='</tbody></table></div><p>'+chips+'</p><h4>依稅則前 4 碼分組明細（僅計數、非最終分析）</h4>';
       Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;}).forEach(function(h){
         html+='<h4>'+esc(h)+'（'+groups[h].length+' 件）</h4><ul>';
         groups[h].forEach(function(o){
