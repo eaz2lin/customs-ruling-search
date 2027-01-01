@@ -761,12 +761,27 @@
       var chips=j.results.map(function(c){var t={ok:'查到 '+(c.total??c.cases.length)+' 件',not_found:'查不到',failed:'查詢失敗',manual:'人工查'}[c.status];
         return '<span class="badge '+(c.status==='ok'?'auto':'manual')+'" style="margin:2px">'+esc(c.code)+' '+esc(c.name)+'：'+t+'</span>';}).join(' ');
       var groups={},flat=[],seq=0;
-      j.results.forEach(function(c){(c.cases||[]).forEach(function(x){var h=(x.tariff||'').replace(/[^0-9]/g,'').slice(0,4)||'稅號未標示';
+      var qDigits=q.replace(/[^0-9]/g,''),isTariffQ=/^\d{4}([.\-]?\d{2}){0,3}$/.test(q);
+      function tariffTokens(f){return String(f||'').split(/[;,\s]+/).map(function(t){return t.trim().replace(/\.+$/,'');}).filter(function(t){return /\d{4}/.test(t);});}
+      // 稅號查詢時以「符合查詢前綴的那個稅號」為準（美國欄位常含多個稅號），不要拿第一個稅號排序／分組
+      function matchedOf(x){
+        if(x.matchedTariff)return x.matchedTariff;
+        var toks=tariffTokens(x.tariff);
+        if(isTariffQ){for(var i=0;i<toks.length;i++)if(toks[i].replace(/[^0-9]/g,'').indexOf(qDigits)===0)return toks[i];}
+        return toks[0]||'';
+      }
+      function tariffDisplay(x){
+        var m=matchedOf(x),rest=tariffTokens(x.tariff).filter(function(t){return t!==m;});
+        return m?[m].concat(rest).join('; '):(x.tariff||'未標示');
+      }
+      j.results.forEach(function(c){(c.cases||[]).forEach(function(x){
+        if(isTariffQ&&!matchedOf(x))return;
+        var h=matchedOf(x).replace(/[^0-9]/g,'').slice(0,4)||'稅號未標示';
         var o={c:c,x:x,id:'case-'+(++seq)};flat.push(o);
         (groups[h]=groups[h]||[]).push(o);});});
       var html='';
       var sorted=flat.slice().sort(function(a,b){
-        var ta=(a.x.tariff||'').replace(/[^0-9]/g,''),tb=(b.x.tariff||'').replace(/[^0-9]/g,'');
+        var ta=matchedOf(a.x).replace(/[^0-9]/g,''),tb=matchedOf(b.x).replace(/[^0-9]/g,'');
         if(!ta&&tb)return 1;
         if(ta&&!tb)return -1;
         if(ta!==tb)return ta<tb?-1:1;
@@ -774,13 +789,13 @@
       html+='<h4>案例總表（'+flat.length+' 件，先依稅則、相同稅則再依國別排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><colgroup><col class="col-country"><col class="col-tariff"><col class="col-title"><col class="col-link"></colgroup><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
       if(sorted.length){sorted.forEach(function(o){
         var title=clean(o.x.title||o.x.ref||'');
-        html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td class="title-preview">'+esc(title)+'</td><td class="link-cell">'+(o.c.code==='KR'?'<a class="official" href="#'+o.id+'">看案例內容 ↓</a>':(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':''))+'</td></tr>';});}
+        html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(tariffDisplay(o.x))+'</td><td class="title-preview">'+esc(title)+'</td><td class="link-cell">'+(o.c.code==='KR'?'<a class="official" href="#'+o.id+'">看案例內容 ↓</a>':(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':''))+'</td></tr>';});}
       else{html+='<tr><td colspan="4">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
       html+='</tbody></table></div><p>'+chips+'</p><h4>依稅則前 4 碼分組明細（僅計數、非最終分析）</h4>';
       Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;}).forEach(function(h){
         html+='<h4>'+esc(h)+'（'+groups[h].length+' 件）</h4><ul>';
         groups[h].forEach(function(o){
-          html+='<li id="'+o.id+'">['+esc(o.c.name)+'] '+(o.c.code==='KR'?esc(clean(o.x.ref||'')):'<a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(clean(o.x.ref||'官方原文'))+'</a>')+'｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(clean(o.x.title))+'（'+esc(clean(o.x.why))+'）';
+          html+='<li id="'+o.id+'">['+esc(o.c.name)+'] '+(o.c.code==='KR'?esc(clean(o.x.ref||'')):'<a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(clean(o.x.ref||'官方原文'))+'</a>')+'｜稅號 '+esc(tariffDisplay(o.x))+'｜'+esc(clean(o.x.title))+'（'+esc(clean(o.x.why))+'）';
           if(o.c.code==='KR'){
             var krid=o.x.rrdcNo||((o.x.url||'').match(/rrdcNo=(\d+)/)||[])[1]||'';
             if(krid){
