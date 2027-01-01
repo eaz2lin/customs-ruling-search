@@ -177,6 +177,30 @@
       @media (prefers-color-scheme: dark) { .toast { background: #24507e; } }
       .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+
+      /* ---------- Korea case detail/print ---------- */
+      .kr-detail-btn,.kr-print-btn{font-size:.85rem;font-weight:700;padding:4px 12px;margin:6px 6px 2px 0;border:0;border-radius:8px;cursor:pointer;font-family:inherit;min-height:32px}
+      .kr-detail-btn{background:var(--slate-soft);color:var(--navy-2)}
+      .kr-print-btn{background:#fdf2f2;color:#a85d5d}
+      @media (prefers-color-scheme: dark){.kr-print-btn{background:#3a2323;color:#e8a3a3}}
+      .kr-detail{margin:8px 0 4px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+      .kr-detail table{border-collapse:collapse;width:100%}
+      .kr-detail th{text-align:left;vertical-align:top;color:var(--muted);font-weight:600;padding:5px 12px 5px 0;white-space:nowrap;width:90px}
+      .kr-detail td{padding:5px 0;white-space:pre-wrap;word-break:break-word}
+      #print-area{display:none}
+      @media print{
+        body{background:#fff}
+        .wrap,.toast{display:none}
+        #print-area{display:block;padding:8px 4px;color:#000}
+        #print-area h1{font-size:20px;color:#000;margin:0 0 4px}
+        #print-area .p-sub{color:#444;margin:0 0 14px;font-size:13px}
+        #print-area .p-head{font-size:16px;margin:0 0 6px}
+        #print-area .p-title{margin:0 0 12px}
+        #print-area table{border-collapse:collapse;width:100%}
+        #print-area th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}
+        #print-area td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}
+        #print-area .p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}
+      }
       /* ---------- results table ---------- */
       .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; margin: 12px 0 18px; }
       table.results-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .93rem; }
@@ -241,6 +265,7 @@
         </ul>
       </section>
     </main>
+    <div id="print-area"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -663,6 +688,57 @@
   w.value=localStorage.getItem('customsWorkerUrl')||'https://customs-search.eaz2lin.workers.dev';
   document.getElementById('saveWorker').onclick=function(){localStorage.setItem('customsWorkerUrl',w.value.trim());alert('已儲存 Worker 網址');};
   function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function clean(s){var t=String(s||'');for(var i=0;i<2;i++){var ta=document.createElement('textarea');ta.innerHTML=t;t=ta.value;}return t.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
+  var krDetailCache={};
+  async function loadKrDetail(id,box){
+    if(krDetailCache[id]){if(box&&!box.dataset.loaded)renderKrDetail(krDetailCache[id],box);return krDetailCache[id];}
+    var base=w.value.trim().replace(/\/$/,'');
+    var r=await fetch(base+'/?detail=KR&rrdcNo='+encodeURIComponent(id));
+    var j=await r.json();
+    if(j.ok&&j.fields&&j.fields.length){krDetailCache[id]=j;if(box)renderKrDetail(j,box);return j;}
+    throw new Error(j.note||'案例內容載入失敗，請再按一次。');
+  }
+  function renderKrDetail(j,box){
+    box.innerHTML='<table>'+j.fields.map(function(f){return '<tr><th>'+esc(clean(f.label))+'</th><td>'+esc(clean(f.value))+'</td></tr>';}).join('')+'</table>';
+    box.dataset.loaded='1';
+  }
+  res.addEventListener('click',async function(e){
+    var pbtn=e.target.closest('.kr-print-btn');
+    if(pbtn){
+      var pbox=document.getElementById(pbtn.dataset.box);
+      var pw=window.open('','_blank');
+      if(pw){pw.document.write('<title>列印</title><p>載入案例內容中…</p>');}
+      pbtn.disabled=true;pbtn.textContent='載入中…';
+      try{
+        var j=await loadKrDetail(pbtn.dataset.id,pbox);
+        document.getElementById('print-area').innerHTML=
+          '<p class="p-head"><b>'+esc(clean(pbtn.dataset.ref))+'</b>\u3000稅號 '+esc(pbtn.dataset.tariff)+'</p>'
+          +'<p class="p-title">'+esc(clean(pbtn.dataset.title))+'</p>'
+          +'<table>'+j.fields.map(function(f){return '<tr><th>'+esc(clean(f.label))+'</th><td>'+esc(clean(f.value))+'</td></tr>';}).join('')+'</table>'
+          +'<p class="p-src">官方原文：'+esc(j.url||pbtn.dataset.url)+'</p>';
+        if(pw&&!pw.closed){
+          pw.document.open();
+          pw.document.write('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>'+esc(clean(pbtn.dataset.ref))+'</title><style>body{font-family:\'Noto Sans TC\',\'Microsoft JhengHei\',sans-serif;color:#000;padding:24px}h1{font-size:20px;margin:0 0 4px}.p-sub{color:#444;font-size:13px}table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}.p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}</style></head><body>'
+            +document.getElementById('print-area').innerHTML+'</body></html>');
+          pw.document.close();pw.focus();
+          setTimeout(function(){try{pw.print();}catch(err){}},300);
+        }else{window.print();}
+      }catch(err){
+        if(pw&&!pw.closed)pw.close();
+        alert(err.message||'案例內容載入失敗，請再按一次。');
+      }
+      pbtn.disabled=false;pbtn.textContent='列印';
+      return;
+    }
+    var btn=e.target.closest('.kr-detail-btn');if(!btn)return;
+    var box=document.getElementById(btn.dataset.box);if(!box)return;
+    if(!box.hidden){box.hidden=true;btn.textContent='看案例內容';return;}
+    box.hidden=false;btn.textContent='收起內容';
+    if(box.dataset.loaded)return;
+    box.textContent='載入案例內容中…';
+    try{await loadKrDetail(btn.dataset.id,box);}
+    catch(err){box.textContent=err.message||'後台連不上，請再按一次。';}
+  });
   document.getElementById('searchAll').onclick=async function(){
     var q=document.getElementById('q').value.trim(),base=w.value.trim().replace(/\/$/,'');
     if(!q){alert('先打關鍵字或稅號');return;}
@@ -688,13 +764,23 @@
           return a.c.code<b.c.code?-1:(a.c.code>b.c.code?1:0);});
         html+='<h4>案例總表（'+flat.length+' 件，依稅則排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th></tr></thead><tbody>';
         sorted.forEach(function(o){
-          var title=o.x.title||'',prev=title.length>80?title.slice(0,80)+'…':title;
+          var title=clean(o.x.title||''),prev=title.length>80?title.slice(0,80)+'…':title;
           html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td>'+esc(prev)+(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener" title="開啟官方原文">↗</a>':'')+'</td></tr>';});
         html+='</tbody></table></div>';
       }
       Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;}).forEach(function(h){
         html+='<h4>'+esc(h)+'（'+groups[h].length+' 件）</h4><ul>';
-        groups[h].forEach(function(o){html+='<li id="'+o.id+'">['+esc(o.c.name)+'] <a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(o.x.ref||'官方原文')+'</a>｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(o.x.title)+'（'+esc(o.x.why)+'）</li>';});
+        groups[h].forEach(function(o){
+          html+='<li id="'+o.id+'">['+esc(o.c.name)+'] <a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(clean(o.x.ref||'官方原文'))+'</a>｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(clean(o.x.title))+'（'+esc(clean(o.x.why))+'）';
+          if(o.c.code==='KR'){
+            var krid=o.x.rrdcNo||((o.x.url||'').match(/rrdcNo=(\d+)/)||[])[1]||'';
+            if(krid){
+              html+='<br><button type="button" class="kr-detail-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
+                +'<button type="button" class="kr-print-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
+                +'<div class="kr-detail" id="'+o.id+'-detail" hidden></div>';
+            }
+          }
+          html+='</li>';});
         html+='</ul>';});
       j.results.filter(function(c){return c.status!=='ok';}).forEach(function(c){
         html+='<p>['+esc(c.name)+'] '+esc(c.note||'')+(c.entryUrl?' <a href="'+esc(c.entryUrl)+'" target="_blank" rel="noopener">開官方入口</a>':'')+'</p>';});
