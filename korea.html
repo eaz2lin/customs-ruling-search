@@ -67,6 +67,7 @@ a{color:#0047a0}
   var WORKER="https://customs-search.eaz2lin.workers.dev";
   var q=document.getElementById("q"), res=document.getElementById("res");
   function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function clean(s){var t=String(s||"").replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]*>/g,"");var ta=document.createElement("textarea");ta.innerHTML=t;return ta.value.replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
   async function search(){
     var term=q.value.trim();
     if(!term){res.textContent="先打關鍵字或稅號。";return;}
@@ -106,7 +107,7 @@ a{color:#0047a0}
       detailCache[id]=j;
       if(box){
         box.innerHTML="<table>"+j.fields.map(function(f){
-          return "<tr><th>"+esc(f.label)+"</th><td>"+esc(f.value)+"</td></tr>";
+          return "<tr><th>"+esc(clean(f.label))+"</th><td>"+esc(clean(f.value))+"</td></tr>";
         }).join("")+"</table>";
         box.dataset.loaded="1";
       }
@@ -118,6 +119,8 @@ a{color:#0047a0}
     var pbtn=e.target.closest(".print-btn");
     if(pbtn){
       var pbox=document.getElementById(pbtn.dataset.box);
+      var pw=window.open("","_blank");
+      if(pw){pw.document.write("<title>南韓海關案例</title><p>載入案例內容中…</p>");}
       pbtn.disabled=true; pbtn.textContent="載入中…";
       try{
         var j=await loadDetail(pbtn.dataset.id,pbox);
@@ -128,11 +131,20 @@ a{color:#0047a0}
           +'<p class="p-head"><b>'+esc(pbtn.dataset.ref)+"</b>　稅號 "+esc(pbtn.dataset.tariff)+"</p>"
           +'<p class="p-title">'+esc(pbtn.dataset.title)+"</p>"
           +"<table>"+j.fields.map(function(f){
-              return "<tr><th>"+esc(f.label)+"</th><td>"+esc(f.value)+"</td></tr>";
+              return "<tr><th>"+esc(clean(f.label))+"</th><td>"+esc(clean(f.value))+"</td></tr>";
             }).join("")+"</table>"
           +'<p class="p-src">官方原文：'+esc(j.url||pbtn.dataset.url)+"</p>";
-        window.print();
+        if(pw&&!pw.closed){
+          pw.document.open();
+          pw.document.write("<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\"><title>南韓海關案例 "+esc(pbtn.dataset.ref)+"</title><style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#000;padding:24px}h1{font-size:20px;margin:0 0 4px}.p-sub{color:#444;font-size:13px}table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}.p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}</style></head><body>"
+            +document.getElementById("print-area").innerHTML+"</body></html>");
+          pw.document.close(); pw.focus();
+          setTimeout(function(){try{pw.print();}catch(e){}},300);
+        }else{
+          window.print();
+        }
       }catch(err){
+        if(pw&&!pw.closed)pw.close();
         alert(err.message||"案例內容載入失敗，請再按一次。");
       }
       pbtn.disabled=false; pbtn.textContent="列印這件";
