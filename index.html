@@ -211,14 +211,12 @@
       .results-table th { background: var(--navy); color: #fff; text-align: left; padding: 9px 12px; font-weight: 900; border: 1px solid #b8c4d4; overflow-wrap: break-word; }
       @media (prefers-color-scheme: dark) { .results-table th { background: #24507e; } }
       .results-table td { padding: 8px 12px; border: 1px solid #b8c4d4; vertical-align: top; overflow-wrap: break-word; }
-      .results-table tbody tr { cursor: pointer; }
       .results-table tbody tr:hover { background: var(--panel-2); }
       .results-table td.country { font-weight: 700; word-break: break-word; }
       .results-table td.tariff { font-family: "IBM Plex Mono", monospace; font-weight: 700; color: var(--navy-2); white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
       .results-table td.title-preview { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
       .results-table td.link-cell { word-break: break-word; }
       .results-table a.official { text-decoration: none; }
-      li.case-flash { background: var(--amber-soft); border-radius: 6px; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
     </style>
   </head>
@@ -252,7 +250,7 @@
         <div id="results"><p style="margin:0">還沒查詢。在上面打關鍵字，按「查詢全部國家」，案例會顯示在這裡。</p></div>
         <details style="margin-top:16px">
           <summary>後台設定（不用改）</summary>
-          <p style="margin:10px 0">南韓、美國、英國、歐盟由後台自動查官方網站；其他國家顯示官方入口人工查。結果只做依稅則分組與計數，不是 AI 最終分析。</p>
+          <p style="margin:10px 0">南韓、美國、英國、歐盟由後台自動查官方網站；其他國家顯示官方入口人工查。結果整理成案例總表，不是 AI 最終分析。</p>
           <div class="term-row"><label>Worker 網址<input id="workerUrl" type="url" placeholder="https://customs-search.你的帳號.workers.dev" /></label>
           <button class="copy-btn" id="saveWorker" type="button">儲存</button></div>
         </details>
@@ -738,8 +736,9 @@
     }
     var btn=e.target.closest('.kr-detail-btn');if(!btn)return;
     var box=document.getElementById(btn.dataset.box);if(!box)return;
-    if(!box.hidden){box.hidden=true;btn.textContent='看案例內容';return;}
-    box.hidden=false;btn.textContent='收起內容';
+    var drow=box.closest('tr');
+    if(!box.hidden){box.hidden=true;if(drow)drow.hidden=true;btn.textContent='看案例內容';return;}
+    box.hidden=false;if(drow)drow.hidden=false;btn.textContent='收起內容';
     if(box.dataset.loaded)return;
     box.textContent='載入案例內容中…';
     try{await loadKrDetail(btn.dataset.id,box);}
@@ -760,7 +759,7 @@
       var j=await r.json(); if(j.error) throw new Error(j.error);
       var chips=j.results.map(function(c){var t={ok:'查到 '+(c.total??c.cases.length)+' 件',not_found:'查不到',failed:'查詢失敗',manual:'人工查'}[c.status];
         return '<span class="badge '+(c.status==='ok'?'auto':'manual')+'" style="margin:2px">'+esc(c.code)+' '+esc(c.name)+'：'+t+'</span>';}).join(' ');
-      var groups={},flat=[],seq=0;
+      var flat=[],seq=0;
       var qDigits=q.replace(/[^0-9]/g,''),isTariffQ=/^\d{4}([.\-]?\d{2}){0,3}$/.test(q);
       function tariffTokens(f){return String(f||'').split(/[;,\s]+/).map(function(t){return t.trim().replace(/\.+$/,'');}).filter(function(t){return /\d{4}/.test(t);});}
       // 稅號查詢時以「符合查詢前綴的那個稅號」為準（美國欄位常含多個稅號），不要拿第一個稅號排序／分組
@@ -776,36 +775,43 @@
       }
       j.results.forEach(function(c){(c.cases||[]).forEach(function(x){
         if(isTariffQ&&!matchedOf(x))return;
-        var h=matchedOf(x).replace(/[^0-9]/g,'').slice(0,4)||'稅號未標示';
-        var o={c:c,x:x,id:'case-'+(++seq)};flat.push(o);
-        (groups[h]=groups[h]||[]).push(o);});});
+        var o={c:c,x:x,id:'case-'+(++seq)};flat.push(o);});});
       var html='';
-      var sorted=flat.slice().sort(function(a,b){
+      // 排序：稅則前 6 碼（同一子目）→ 國別（固定順序）→ 完整稅號
+      // 例：1904.90-1010(KR)、1904.90.1020(US)、1904.90.90(PH)、1904.90-9000(KR)
+      // 前 6 碼同為 190490，先依國別把南韓排一起，再依完整稅號，不再交錯。
+      var countryOrder={TW:0,US:1,KR:2,UK:3,EU:4,CA:5,JP:6,CN:7,TH:8,PH:9,VN:10,IN:11,AU:12};
+      function compareCases(a,b){
         var ta=matchedOf(a.x).replace(/[^0-9]/g,''),tb=matchedOf(b.x).replace(/[^0-9]/g,'');
         if(!ta&&tb)return 1;
         if(ta&&!tb)return -1;
+        var ha=ta.slice(0,6),hb=tb.slice(0,6);
+        if(ha!==hb)return ha<hb?-1:1;
+        var ca=(a.c.code in countryOrder)?countryOrder[a.c.code]:99;
+        var cb=(b.c.code in countryOrder)?countryOrder[b.c.code]:99;
+        if(ca!==cb)return ca-cb;
         if(ta!==tb)return ta<tb?-1:1;
-        return a.c.code<b.c.code?-1:(a.c.code>b.c.code?1:0);});
-      html+='<h4>案例總表（'+flat.length+' 件，先依稅則、相同稅則再依國別排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><colgroup><col class="col-country"><col class="col-tariff"><col class="col-title"><col class="col-link"></colgroup><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
+        return 0;}
+      var sorted=flat.slice().sort(compareCases);
+      html+='<h4>案例總表（'+flat.length+' 件，先依稅則前 6 碼、再依國別、再依完整稅號排序）</h4><div class="table-wrap"><table class="results-table"><colgroup><col class="col-country"><col class="col-tariff"><col class="col-title"><col class="col-link"></colgroup><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
       if(sorted.length){sorted.forEach(function(o){
         var title=clean(o.x.title||o.x.ref||'');
-        html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(tariffDisplay(o.x))+'</td><td class="title-preview">'+esc(title)+'</td><td class="link-cell">'+(o.c.code==='KR'?'<a class="official" href="#'+o.id+'">看案例內容 ↓</a>':(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':''))+'</td></tr>';});}
+        var krid=o.c.code==='KR'?(o.x.rrdcNo||((o.x.url||'').match(/rrdcNo=(\d+)/)||[])[1]||''):'';
+        var linkCell;
+        if(o.c.code==='KR'&&krid){
+          linkCell='<button type="button" class="kr-detail-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
+            +'<button type="button" class="kr-print-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>';
+        }else if(o.c.code==='KR'){
+          linkCell='';
+        }else{
+          linkCell=o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'';
+        }
+        html+='<tr title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(tariffDisplay(o.x))+'</td><td class="title-preview">'+esc(title)+'</td><td class="link-cell">'+linkCell+'</td></tr>';
+        if(o.c.code==='KR'&&krid){
+          html+='<tr class="kr-detail-row" hidden><td colspan="4"><div class="kr-detail" id="'+o.id+'-detail" hidden></div></td></tr>';
+        }});}
       else{html+='<tr><td colspan="4">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
-      html+='</tbody></table></div><p>'+chips+'</p><h4>依稅則前 4 碼分組明細（僅計數、非最終分析）</h4>';
-      Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;}).forEach(function(h){
-        html+='<h4>'+esc(h)+'（'+groups[h].length+' 件）</h4><ul>';
-        groups[h].forEach(function(o){
-          html+='<li id="'+o.id+'">['+esc(o.c.name)+'] '+(o.c.code==='KR'?esc(clean(o.x.ref||'')):'<a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(clean(o.x.ref||'官方原文'))+'</a>')+'｜稅號 '+esc(tariffDisplay(o.x))+'｜'+esc(clean(o.x.title))+'（'+esc(clean(o.x.why))+'）';
-          if(o.c.code==='KR'){
-            var krid=o.x.rrdcNo||((o.x.url||'').match(/rrdcNo=(\d+)/)||[])[1]||'';
-            if(krid){
-              html+='<br><button type="button" class="kr-detail-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
-                +'<button type="button" class="kr-print-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
-                +'<div class="kr-detail" id="'+o.id+'-detail" hidden></div>';
-            }
-          }
-          html+='</li>';});
-        html+='</ul>';});
+      html+='</tbody></table></div><p>'+chips+'</p>';
       j.results.filter(function(c){return c.status!=='ok';}).forEach(function(c){
         if(c.code==='US'){
           var usUrl='https://rulings.cbp.gov/search?term='+encodeURIComponent(c.term||q)+'&collection=ALL&commodityGrouping=ALL&sortBy=RELEVANCE&pageSize=30&page=1';
@@ -814,14 +820,6 @@
         }
         html+='<p>['+esc(c.name)+'] '+esc(c.note||'')+(c.entryUrl?' <a href="'+esc(c.entryUrl)+'" target="_blank" rel="noopener">開官方入口</a>':'')+'</p>';});
       res.innerHTML=html;
-      res.querySelectorAll('tr[data-target]').forEach(function(row){
-        row.addEventListener('click',function(e){
-          if(e.target.closest('a'))return;
-          var t=document.getElementById(row.dataset.target);if(!t)return;
-          t.scrollIntoView({behavior:'smooth',block:'center'});
-          t.classList.add('case-flash');
-          setTimeout(function(){t.classList.remove('case-flash');},2000);
-        });});
     }catch(e){res.innerHTML='<p>後台查詢失敗：'+esc(e.message)+'。請確認 Worker 網址正確、已部署。</p>';}
   };
 })();
