@@ -130,7 +130,7 @@ a{color:#0047a0}
           +"<table>"+j.fields.map(function(f){
               return "<tr><th>"+esc(clean(f.label))+"</th><td>"+esc(clean(f.value))+"</td></tr>";
             }).join("")+"</table>"
-          +'<p class="p-src">官方原文：'+esc(j.url||pbtn.dataset.url)+"</p>";
+          +'<p class="p-src">'+esc(j.url||pbtn.dataset.url)+"</p>";
         if(pw&&!pw.closed){
           pw.document.open();
           pw.document.write("<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\"><title>"+esc(pbtn.dataset.ref)+"</title><style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#000;padding:24px}h1{font-size:20px;margin:0 0 4px}.p-sub{color:#444;font-size:13px}table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}.p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}</style></head><body>"
