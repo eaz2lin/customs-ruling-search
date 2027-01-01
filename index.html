@@ -204,9 +204,9 @@
       /* ---------- results table ---------- */
       .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; margin: 12px 0 18px; }
       table.results-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .93rem; }
-      .results-table th { background: var(--navy); color: #fff; text-align: left; padding: 9px 12px; font-weight: 900; white-space: nowrap; }
+      .results-table th { background: var(--navy); color: #fff; text-align: left; padding: 9px 12px; font-weight: 900; white-space: nowrap; border: 1px solid rgba(255,255,255,.35); }
       @media (prefers-color-scheme: dark) { .results-table th { background: #24507e; } }
-      .results-table td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+      .results-table td { padding: 8px 12px; border: 1px solid var(--line); vertical-align: top; }
       .results-table tbody tr { cursor: pointer; }
       .results-table tbody tr:hover { background: var(--panel-2); }
       .results-table td.country { white-space: nowrap; font-weight: 700; }
@@ -761,18 +761,20 @@
       var html='<h3>查詢結果</h3>';
       var sorted=flat.slice().sort(function(a,b){
         var ta=(a.x.tariff||'').replace(/[^0-9]/g,''),tb=(b.x.tariff||'').replace(/[^0-9]/g,'');
+        if(!ta&&tb)return 1;
+        if(ta&&!tb)return -1;
         if(ta!==tb)return ta<tb?-1:1;
         return a.c.code<b.c.code?-1:(a.c.code>b.c.code?1:0);});
-      html+='<h4>案例總表（'+flat.length+' 件，依稅則排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
+      html+='<h4>案例總表（'+flat.length+' 件，先依稅則、相同稅則再依國別排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
       if(sorted.length){sorted.forEach(function(o){
         var title=clean(o.x.title||o.x.ref||''),prev=title.length>80?title.slice(0,80)+'…':title;
-        html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td>'+esc(prev)+'</td><td>'+(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'')+'</td></tr>';});}
+        html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td>'+esc(prev)+'</td><td>'+(o.c.code==='KR'?'<a class="official" href="#'+o.id+'">看案例內容 ↓</a>':(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':''))+'</td></tr>';});}
       else{html+='<tr><td colspan="4">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
       html+='</tbody></table></div><p>'+chips+'</p><h4>依稅則前 4 碼分組明細（僅計數、非最終分析）</h4>';
       Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;}).forEach(function(h){
         html+='<h4>'+esc(h)+'（'+groups[h].length+' 件）</h4><ul>';
         groups[h].forEach(function(o){
-          html+='<li id="'+o.id+'">['+esc(o.c.name)+'] <a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(clean(o.x.ref||'官方原文'))+'</a>｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(clean(o.x.title))+'（'+esc(clean(o.x.why))+'）';
+          html+='<li id="'+o.id+'">['+esc(o.c.name)+'] '+(o.c.code==='KR'?esc(clean(o.x.ref||'')):'<a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(clean(o.x.ref||'官方原文'))+'</a>')+'｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(clean(o.x.title))+'（'+esc(clean(o.x.why))+'）';
           if(o.c.code==='KR'){
             var krid=o.x.rrdcNo||((o.x.url||'').match(/rrdcNo=(\d+)/)||[])[1]||'';
             if(krid){
@@ -784,6 +786,11 @@
           html+='</li>';});
         html+='</ul>';});
       j.results.filter(function(c){return c.status!=='ok';}).forEach(function(c){
+        if(c.code==='US'){
+          var usUrl='https://rulings.cbp.gov/search?term='+encodeURIComponent(c.term||q)+'&collection=ALL&commodityGrouping=ALL&sortBy=RELEVANCE&pageSize=30&page=1';
+          html+='<p>[美國] 美國擋程式查詢、需真人瀏覽器開啟（不代表沒有案例）。<br><a class="btn" href="'+esc(usUrl)+'" target="_blank" rel="noopener">開美國 CROSS 查詢（已帶關鍵字）</a></p>';
+          return;
+        }
         html+='<p>['+esc(c.name)+'] '+esc(c.note||'')+(c.entryUrl?' <a href="'+esc(c.entryUrl)+'" target="_blank" rel="noopener">開官方入口</a>':'')+'</p>';});
       res.innerHTML=html;
       res.querySelectorAll('tr[data-target]').forEach(function(row){
