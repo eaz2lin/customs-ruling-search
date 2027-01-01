@@ -84,7 +84,7 @@ a{color:#0047a0}
             +'<div class="title">'+esc(c.title)+'</div>'
             +'<div class="why">'+esc(c.why)+'｜<a href="'+esc(c.url)+'" target="_blank" rel="noopener">開啟官方原文</a></div>'
             +(id?'<button type="button" class="detail-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'">看案例內容</button>'
-            +'<button type="button" class="print-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'" data-ref="'+esc(c.ref)+'" data-tariff="'+esc(c.tariff)+'" data-title="'+esc(c.title)+'" data-url="'+esc(c.url)+'">列印這件</button>'
+            +'<button type="button" class="print-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'" data-ref="'+esc(c.ref)+'" data-tariff="'+esc(c.tariff)+'" data-title="'+esc(c.title)+'" data-url="'+esc(c.url)+'">列印</button>'
             +'<div class="detail" id="detail-'+i+'" hidden></div>':"")
             +'</div>';
         });
@@ -120,15 +120,12 @@ a{color:#0047a0}
     if(pbtn){
       var pbox=document.getElementById(pbtn.dataset.box);
       var pw=window.open("","_blank");
-      if(pw){pw.document.write("<title>南韓海關案例</title><p>載入案例內容中…</p>");}
+      if(pw){pw.document.write("<title>列印</title><p>載入案例內容中…</p>");}
       pbtn.disabled=true; pbtn.textContent="載入中…";
       try{
         var j=await loadDetail(pbtn.dataset.id,pbox);
-        var today=new Date().toISOString().slice(0,10);
         document.getElementById("print-area").innerHTML=
-          "<h1>南韓海關案例</h1>"
-          +'<p class="p-sub">資料來源：南韓海關 CLIP 官方品目分類國內案例（查詢日期 '+today+"）</p>"
-          +'<p class="p-head"><b>'+esc(pbtn.dataset.ref)+"</b>　稅號 "+esc(pbtn.dataset.tariff)+"</p>"
+          '<p class="p-head"><b>'+esc(pbtn.dataset.ref)+"</b>　稅號 "+esc(pbtn.dataset.tariff)+"</p>"
           +'<p class="p-title">'+esc(pbtn.dataset.title)+"</p>"
           +"<table>"+j.fields.map(function(f){
               return "<tr><th>"+esc(clean(f.label))+"</th><td>"+esc(clean(f.value))+"</td></tr>";
@@ -136,7 +133,7 @@ a{color:#0047a0}
           +'<p class="p-src">官方原文：'+esc(j.url||pbtn.dataset.url)+"</p>";
         if(pw&&!pw.closed){
           pw.document.open();
-          pw.document.write("<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\"><title>南韓海關案例 "+esc(pbtn.dataset.ref)+"</title><style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#000;padding:24px}h1{font-size:20px;margin:0 0 4px}.p-sub{color:#444;font-size:13px}table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}.p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}</style></head><body>"
+          pw.document.write("<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\"><title>"+esc(pbtn.dataset.ref)+"</title><style>body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#000;padding:24px}h1{font-size:20px;margin:0 0 4px}.p-sub{color:#444;font-size:13px}table{border-collapse:collapse;width:100%}th{text-align:left;vertical-align:top;padding:6px 14px 6px 0;white-space:nowrap;width:100px;border-top:1px solid #ccc}td{padding:6px 0;white-space:pre-wrap;word-break:break-word;border-top:1px solid #ccc}.p-src{margin-top:16px;font-size:12px;color:#444;word-break:break-all}</style></head><body>"
             +document.getElementById("print-area").innerHTML+"</body></html>");
           pw.document.close(); pw.focus();
           setTimeout(function(){try{pw.print();}catch(e){}},300);
@@ -147,7 +144,7 @@ a{color:#0047a0}
         if(pw&&!pw.closed)pw.close();
         alert(err.message||"案例內容載入失敗，請再按一次。");
       }
-      pbtn.disabled=false; pbtn.textContent="列印這件";
+      pbtn.disabled=false; pbtn.textContent="列印";
       return;
     }
     var btn=e.target.closest(".detail-btn"); if(!btn) return;
