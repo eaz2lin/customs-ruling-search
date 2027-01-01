@@ -67,7 +67,7 @@ a{color:#0047a0}
   var WORKER="https://customs-search.eaz2lin.workers.dev";
   var q=document.getElementById("q"), res=document.getElementById("res");
   function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
-  function clean(s){var t=String(s||"").replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]*>/g,"");var ta=document.createElement("textarea");ta.innerHTML=t;return ta.value.replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
+  function clean(s){var t=String(s||"");for(var i=0;i<3;i++){var ta=document.createElement("textarea");ta.innerHTML=t;var d=ta.value.replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]*>/g,"");if(d===t){t=d;break;}t=d;}return t.replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
   async function search(){
     var term=q.value.trim();
     if(!term){res.textContent="先打關鍵字或稅號。";return;}
@@ -77,14 +77,14 @@ a{color:#0047a0}
       var j=await r.json();
       var kr=(j.results||[])[0]||{};
       if(kr.status==="ok"&&kr.cases&&kr.cases.length){
-        var html="<p>查到 "+esc(kr.total||kr.cases.length)+" 件（顯示前 "+kr.cases.length+" 件）</p>";
+        var total=kr.total||kr.cases.length;var html="<p>查到 "+esc(total)+" 件"+(total>kr.cases.length?"（顯示前 "+kr.cases.length+" 件）":"")+"</p>";
         kr.cases.forEach(function(c,i){
           var id=c.rrdcNo||((c.url||"").match(/rrdcNo=(\d+)/)||[])[1]||"";
-          html+='<div class="case"><span class="ref">'+esc(c.ref)+'</span> <span class="tariff">'+esc(c.tariff)+'</span>'
-            +'<div class="title">'+esc(c.title)+'</div>'
-            +'<div class="why">'+esc(c.why)+'｜<a href="'+esc(c.url)+'" target="_blank" rel="noopener">開啟官方原文</a></div>'
+          html+='<div class="case"><span class="ref">'+esc(clean(c.ref))+'</span> <span class="tariff">'+esc(c.tariff)+'</span>'
+            +'<div class="title">'+esc(clean(c.title))+'</div>'
+            +'<div class="why">'+esc(clean(c.why))+'</div>'
             +(id?'<button type="button" class="detail-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'">看案例內容</button>'
-            +'<button type="button" class="print-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'" data-ref="'+esc(c.ref)+'" data-tariff="'+esc(c.tariff)+'" data-title="'+esc(c.title)+'" data-url="'+esc(c.url)+'">列印</button>'
+            +'<button type="button" class="print-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'" data-ref="'+esc(clean(c.ref))+'" data-tariff="'+esc(c.tariff)+'" data-title="'+esc(clean(c.title))+'" data-url="'+esc(c.url)+'">列印</button>'
             +'<div class="detail" id="detail-'+i+'" hidden></div>':"")
             +'</div>';
         });
