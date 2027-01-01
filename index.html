@@ -176,6 +176,19 @@
       }
       @media (prefers-color-scheme: dark) { .toast { background: #24507e; } }
       .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+      /* ---------- results table ---------- */
+      .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 12px; margin: 12px 0 18px; }
+      table.results-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .93rem; }
+      .results-table th { background: var(--navy); color: #fff; text-align: left; padding: 9px 12px; font-weight: 900; white-space: nowrap; }
+      @media (prefers-color-scheme: dark) { .results-table th { background: #24507e; } }
+      .results-table td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+      .results-table tbody tr { cursor: pointer; }
+      .results-table tbody tr:hover { background: var(--panel-2); }
+      .results-table td.country { white-space: nowrap; font-weight: 700; }
+      .results-table td.tariff { font-family: "IBM Plex Mono", monospace; font-weight: 700; white-space: nowrap; color: var(--navy-2); }
+      .results-table a.official { text-decoration: none; margin-left: 6px; }
+      li.case-flash { background: var(--amber-soft); border-radius: 6px; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
     </style>
   </head>
@@ -663,17 +676,37 @@
       var j=await r.json(); if(j.error) throw new Error(j.error);
       var chips=j.results.map(function(c){var t={ok:'查到 '+(c.total??c.cases.length)+' 件',not_found:'查不到',failed:'查詢失敗',manual:'人工查'}[c.status];
         return '<span class="badge '+(c.status==='ok'?'auto':'manual')+'" style="margin:2px">'+esc(c.code)+' '+esc(c.name)+'：'+t+'</span>';}).join(' ');
-      var groups={};
+      var groups={},flat=[],seq=0;
       j.results.forEach(function(c){c.cases.forEach(function(x){var h=(x.tariff||'').replace(/[^0-9]/g,'').slice(0,4)||'稅號未標示';
-        (groups[h]=groups[h]||[]).push({c:c,x:x});});});
+        var o={c:c,x:x,id:'case-'+(++seq)};flat.push(o);
+        (groups[h]=groups[h]||[]).push(o);});});
       var html='<h3>查詢結果（依稅則前 4 碼分組，僅計數、非最終分析）</h3><p>'+chips+'</p>';
+      if(flat.length){
+        var sorted=flat.slice().sort(function(a,b){
+          var ta=(a.x.tariff||'').replace(/[^0-9]/g,''),tb=(b.x.tariff||'').replace(/[^0-9]/g,'');
+          if(ta!==tb)return ta<tb?-1:1;
+          return a.c.code<b.c.code?-1:(a.c.code>b.c.code?1:0);});
+        html+='<h4>案例總表（'+flat.length+' 件，依稅則排序，點列看下面明細）</h4><div class="table-wrap"><table class="results-table"><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th></tr></thead><tbody>';
+        sorted.forEach(function(o){
+          var title=o.x.title||'',prev=title.length>80?title.slice(0,80)+'…':title;
+          html+='<tr data-target="'+o.id+'" title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(o.x.tariff||'未標示')+'</td><td>'+esc(prev)+(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener" title="開啟官方原文">↗</a>':'')+'</td></tr>';});
+        html+='</tbody></table></div>';
+      }
       Object.keys(groups).sort(function(a,b){return groups[b].length-groups[a].length;}).forEach(function(h){
         html+='<h4>'+esc(h)+'（'+groups[h].length+' 件）</h4><ul>';
-        groups[h].forEach(function(o){html+='<li>['+esc(o.c.name)+'] <a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(o.x.ref||'官方原文')+'</a>｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(o.x.title)+'（'+esc(o.x.why)+'）</li>';});
+        groups[h].forEach(function(o){html+='<li id="'+o.id+'">['+esc(o.c.name)+'] <a href="'+esc(o.x.url)+'" target="_blank" rel="noopener">'+esc(o.x.ref||'官方原文')+'</a>｜稅號 '+esc(o.x.tariff||'未標示')+'｜'+esc(o.x.title)+'（'+esc(o.x.why)+'）</li>';});
         html+='</ul>';});
       j.results.filter(function(c){return c.status!=='ok';}).forEach(function(c){
         html+='<p>['+esc(c.name)+'] '+esc(c.note||'')+(c.entryUrl?' <a href="'+esc(c.entryUrl)+'" target="_blank" rel="noopener">開官方入口</a>':'')+'</p>';});
       res.innerHTML=html;
+      res.querySelectorAll('tr[data-target]').forEach(function(row){
+        row.addEventListener('click',function(e){
+          if(e.target.closest('a'))return;
+          var t=document.getElementById(row.dataset.target);if(!t)return;
+          t.scrollIntoView({behavior:'smooth',block:'center'});
+          t.classList.add('case-flash');
+          setTimeout(function(){t.classList.remove('case-flash');},2000);
+        });});
     }catch(e){res.innerHTML='<p>後台查詢失敗：'+esc(e.message)+'。請確認 Worker 網址正確、已部署。</p>';}
   };
 })();
