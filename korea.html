@@ -31,6 +31,10 @@ a{color:#0047a0}
 .detail .kr-imgs{display:flex;flex-wrap:wrap;gap:10px}
 .detail .kr-imgs img{max-width:220px;max-height:220px;width:auto;height:auto;border:1px solid #e5e7eb;border-radius:6px}
 .print-btn{font-size:14px;padding:6px 14px;margin:8px 0 0 8px;background:#fdf2f2;color:#a85d5d}
+.thumb-btn{float:right;border:0;background:none;padding:0;margin:0 0 8px 12px;cursor:zoom-in;font-family:inherit}
+.thumb-btn img{max-width:140px;max-height:105px;width:auto;height:auto;object-fit:contain;border:1px solid #e5e7eb;border-radius:6px;display:block}
+.thumb-count{display:block;margin-top:3px;font-size:12px;color:#9ca3af;text-align:center}
+.case::after{content:"";display:block;clear:both}
 #print-area{display:none}
 @media print{
   body{background:#fff}
@@ -82,7 +86,9 @@ a{color:#0047a0}
         var total=kr.total||kr.cases.length;var html="<p>查到 "+esc(total)+" 件"+(total>kr.cases.length?"（顯示前 "+kr.cases.length+" 件）":"")+"</p>";
         kr.cases.forEach(function(c,i){
           var id=c.rrdcNo||((c.url||"").match(/rrdcNo=(\d+)/)||[])[1]||"";
-          html+='<div class="case"><span class="ref">'+esc(clean(c.ref))+'</span> <span class="tariff">'+esc(c.tariff)+'</span>'
+          html+='<div class="case">'
+            +(id&&c.thumbId?'<button type="button" class="thumb-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'" title="點圖看案例內容"><img src="'+esc(WORKER+"/?img="+encodeURIComponent(c.thumbId))+'" alt="관련 이미지" loading="lazy">'+(c.imageCount>1?'<span class="thumb-count">共 '+esc(c.imageCount)+' 張</span>':"")+'</button>':"")
+            +'<span class="ref">'+esc(clean(c.ref))+'</span> <span class="tariff">'+esc(c.tariff)+'</span>'
             +'<div class="title">'+esc(clean(c.title))+'</div>'
             +'<div class="why">'+esc(clean(c.why))+'</div>'
             +(id?'<button type="button" class="detail-btn" data-id="'+esc(id)+'" data-box="detail-'+i+'">看案例內容</button>'
@@ -171,6 +177,14 @@ a{color:#0047a0}
         alert(err.message||"案例內容載入失敗，請再按一次。");
       }
       pbtn.disabled=false; pbtn.textContent="列印";
+      return;
+    }
+    var thumb=e.target.closest(".thumb-btn");
+    if(thumb){
+      var tbox=document.getElementById(thumb.dataset.box);
+      var dbtn=res.querySelector('.detail-btn[data-box="'+thumb.dataset.box+'"]');
+      if(dbtn&&tbox&&tbox.hidden)dbtn.click();
+      if(tbox)tbox.scrollIntoView({behavior:"smooth",block:"nearest"});
       return;
     }
     var btn=e.target.closest(".detail-btn"); if(!btn) return;
