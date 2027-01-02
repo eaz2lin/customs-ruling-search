@@ -811,7 +811,7 @@
           var usid=String(o.x.ref||'').replace(/^(NY|HQ)\s+/i,'').replace(/\s+/g,'');
           linkCell='<button type="button" class="kr-detail-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
             +'<button type="button" class="kr-print-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
-            +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗（未驗證）</a>':'');
+            +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗</a>':'');
         }else if(o.c.code==='PH'){
           // 菲律賓原文在關稅委員會官方清單頁連結的 PDF（Google Drive）；舊清單無逐件原文，連清單頁並標明
           if(/drive\.google\.com/i.test(o.x.url||'')){
