@@ -250,7 +250,7 @@
         <div id="results"><p style="margin:0">還沒查詢。在上面打關鍵字，按「查詢全部國家」，案例會顯示在這裡。</p></div>
         <details style="margin-top:16px">
           <summary>後台設定（不用改）</summary>
-          <p style="margin:10px 0">南韓、美國、英國、歐盟由後台自動查官方網站；其他國家顯示官方入口人工查。結果整理成案例總表，不是 AI 最終分析。</p>
+          <p style="margin:10px 0">南韓、美國、英國、歐盟、日本、菲律賓、澳洲、加拿大、中國共 9 國由後台自動查官方網站；台灣、泰國、越南、印度顯示官方入口人工查。結果整理成案例總表，不是 AI 最終分析。</p>
           <div class="term-row"><label>Worker 網址<input id="workerUrl" type="url" placeholder="https://customs-search.你的帳號.workers.dev" /></label>
           <button class="copy-btn" id="saveWorker" type="button">儲存</button></div>
         </details>
@@ -266,9 +266,9 @@
       <section aria-label="使用提醒">
         <ul>
           <li><strong>語言：</strong>英文關鍵字最適合美國、英國、歐盟、加拿大、菲律賓、印度、澳洲；南韓查韓文、日本查日文、泰國查泰文、越南查越南文、中國查簡體、台灣查繁體，命中率差很多。</li>
-          <li><strong>稅號模式：</strong>打 1905.90 這種數字會自動切換，美國、英國、歐盟直接用稅號查；其他國家把稅號貼進官方搜尋頁的稅號欄。</li>
+          <li><strong>稅號模式：</strong>打 1905.90 或 190590 都一樣，後台自動兩種格式一起查、合併去重；人工查的國家把稅號貼進官方搜尋頁的稅號欄。</li>
           <li><strong>引用案例：</strong>記完整編號（美國 NY／HQ、歐盟 BTI 全號、英國 9 位數、南韓參照編號、日本登録番号、印度 CAAR 全號），不要只記稅號。</li>
-          <li><strong>查不到 ≠ 沒有：</strong>越南、印度、澳洲沒有關鍵字搜尋站，台灣單一窗口也常擋自動存取；查不到先換同義詞或該國語言再查。</li>
+          <li><strong>查不到 ≠ 沒有：</strong>越南、印度沒有關鍵字搜尋站，台灣單一窗口也常擋自動存取；查不到先換同義詞或該國語言再查。</li>
           <li>要我幫你把 13 國結果整理成「最有可能的稅則」最終分析，回 Muse 給我關鍵字，或用「海關案例自動查詢」空間。</li>
         </ul>
       </section>
@@ -699,12 +699,13 @@
   function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function clean(s){var t=String(s||'');for(var i=0;i<2;i++){var ta=document.createElement('textarea');ta.innerHTML=t;t=ta.value;}return t.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
   var krDetailCache={};
-  async function loadKrDetail(id,box){
-    if(krDetailCache[id]){if(box&&!box.dataset.loaded)renderKrDetail(krDetailCache[id],box);return krDetailCache[id];}
+  async function loadKrDetail(id,box,kind){
+    var cacheKey=(kind||'KR')+':'+id;
+    if(krDetailCache[cacheKey]){if(box&&!box.dataset.loaded)renderKrDetail(krDetailCache[cacheKey],box);return krDetailCache[cacheKey];}
     var base=w.value.trim().replace(/\/$/,'');
-    var r=await fetch(base+'/?detail=KR&rrdcNo='+encodeURIComponent(id));
+    var r=await fetch(base+(kind==='USCLIP'?'/?detail=USCLIP&id=':'/?detail=KR&rrdcNo=')+encodeURIComponent(id));
     var j=await r.json();
-    if(j.ok&&j.fields&&j.fields.length){krDetailCache[id]=j;if(box)renderKrDetail(j,box);return j;}
+    if(j.ok&&j.fields&&j.fields.length){krDetailCache[cacheKey]=j;if(box)renderKrDetail(j,box);return j;}
     throw new Error(j.note||'案例內容載入失敗，請再按一次。');
   }
   function renderKrDetail(j,box){
@@ -719,7 +720,7 @@
       if(pw){pw.document.write('<title>列印</title><p>載入案例內容中…</p>');}
       pbtn.disabled=true;pbtn.textContent='載入中…';
       try{
-        var j=await loadKrDetail(pbtn.dataset.id,pbox);
+        var j=await loadKrDetail(pbtn.dataset.id,pbox,pbtn.dataset.kind);
         document.getElementById('print-area').innerHTML=
           '<p class="p-head"><b>'+esc(clean(pbtn.dataset.ref))+'</b>\u3000稅號 '+esc(pbtn.dataset.tariff)+'</p>'
           +'<p class="p-title">'+esc(clean(pbtn.dataset.title))+'</p>'
@@ -746,7 +747,7 @@
     box.hidden=false;if(drow)drow.hidden=false;btn.textContent='收起內容';
     if(box.dataset.loaded)return;
     box.textContent='載入案例內容中…';
-    try{await loadKrDetail(btn.dataset.id,box);}
+    try{await loadKrDetail(btn.dataset.id,box,btn.dataset.kind);}
     catch(err){box.textContent=err.message||'後台連不上，請再按一次。';}
   });
   document.getElementById('searchAll').onclick=async function(){
@@ -808,11 +809,16 @@
             +'<button type="button" class="kr-print-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>';
         }else if(o.c.code==='KR'){
           linkCell='';
+        }else if(o.c.code==='US'&&(o.x.clipId||o.x.ref)){
+          var usid=String(o.x.ref||'').replace(/^(NY|HQ)\s+/i,'').replace(/\s+/g,'');
+          linkCell='<button type="button" class="kr-detail-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
+            +'<button type="button" class="kr-print-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
+            +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗（未驗證）</a>':'');
         }else{
           linkCell=o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'';
         }
         html+='<tr title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(tariffDisplay(o.x))+'</td><td class="title-preview">'+esc(title)+'</td><td class="link-cell">'+linkCell+'</td></tr>';
-        if(o.c.code==='KR'&&krid){
+        if((o.c.code==='KR'&&krid)||o.c.code==='US'){
           html+='<tr class="kr-detail-row" hidden><td colspan="4"><div class="kr-detail" id="'+o.id+'-detail" hidden></div></td></tr>';
         }});}
       else{html+='<tr><td colspan="4">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
