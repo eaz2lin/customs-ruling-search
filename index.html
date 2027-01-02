@@ -740,22 +740,42 @@
     if(!els.length)return;
     async function load(el){
       var ref=el.dataset.ref;
-      try{
-        if(!(ref in euThumbCache)){
-          var r=await fetch(base+'/?detail=EU&ref='+encodeURIComponent(ref));
-          var j=await r.json(); euThumbCache[ref]=(j&&j.images)||[];
+      // 明細查詢偶有空回應／逾時（實測併發載入 70 件有 1 件空 body），重试 3 次才判失敗；失敗不進快取
+      for(var attempt=0;attempt<3;attempt++){
+        try{
+          if(!(ref in euThumbCache)){
+            var r=await fetch(base+'/?detail=EU&ref='+encodeURIComponent(ref));
+            var j=JSON.parse(await r.text());
+            if(!r.ok||!j||j.ok===false)throw new Error((j&&j.note)||('HTTP '+r.status));
+            euThumbCache[ref]=j.images||[];
+          }
+          var imgs=euThumbCache[ref];
+          if(imgs.length){
+            // 點縮圖開原圖放大（經後台代理），官方明細連結在「官方原文」欄另開
+            el.innerHTML=imgs.map(function(im){
+              var thumb=base+'/?euimg='+encodeURIComponent(im.thumb||im.full);
+              var full=base+'/?euimg='+encodeURIComponent(im.full||im.thumb);
+              return '<a href="'+esc(full)+'" target="_blank" rel="noopener" title="點圖放大原圖"><img src="'+esc(thumb)+'" data-full="'+esc(full)+'" alt="EU BTI 圖片（點圖放大）" loading="eager" style="max-width:120px;max-height:90px;object-fit:contain;border:1px solid var(--line);border-radius:6px;display:block;margin:0 auto 4px;cursor:zoom-in"></a>';
+            }).join('')
+              +(imgs.length>1?'<span class="thumb-count">共 '+imgs.length+' 張</span>':'');
+            [].slice.call(el.querySelectorAll('img')).forEach(function(img){
+              img.onerror=function(){ // 縮圖代理失敗時退回原圖再試一次
+                if(img.dataset.full&&img.src!==img.dataset.full){img.src=img.dataset.full;}
+                else{img.parentNode.textContent='圖片載入失敗';}
+              };
+            });
+          }else{el.textContent='官方無圖';}
+          return;
+        }catch(e){
+          if(attempt<2)await new Promise(function(res){setTimeout(res,600*(attempt+1));});
         }
-        var imgs=euThumbCache[ref];
-        if(imgs.length){
-          el.innerHTML='<a href="'+esc(el.dataset.url)+'" target="_blank" rel="noopener" title="點圖開歐盟官方明細"><img src="'+esc(base+'/?euimg='+encodeURIComponent(imgs[0].thumb))+'" alt="EU BTI 圖片" loading="eager" style="max-width:120px;max-height:90px;object-fit:contain;border:1px solid var(--line);border-radius:6px;display:block;margin:0 auto"></a>'
-            +(imgs.length>1?'<span class="thumb-count">共 '+imgs.length+' 張</span>':'');
-        }else{el.textContent='官方無圖';}
-      }catch(e){el.textContent='圖片載入失敗';}
+      }
+      el.textContent='圖片載入失敗';
     }
-    // 不靠 IntersectionObserver（表格容器內易漏觸發）：排隊載入，併發 6
+    // 不靠 IntersectionObserver（表格容器內易漏觸發）：排隊載入，併發 3（降低官方節流／空回應）
     var queue=els.slice(),active=0;
     function pump(){
-      while(active<6&&queue.length){
+      while(active<3&&queue.length){
         active++;
         load(queue.shift()).then(function(){active--;pump();},function(){active--;pump();});
       }
