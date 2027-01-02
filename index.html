@@ -250,14 +250,7 @@
           <button class="big-btn" id="searchAll" type="button">查詢全部國家</button>
           <button class="ghost-btn" id="copyList" type="button">複製查詢清單</button>
         </div>
-        <div class="chips">
-          <span>試試看：</span>
-          <button class="chip" type="button" data-q="pasta">pasta</button>
-          <button class="chip" type="button" data-q="macaron">macaron</button>
-          <button class="chip" type="button" data-q="1905.90">1905.90</button>
-          <button class="chip" type="button" data-q="coconut water">coconut water</button>
-          <button class="chip" type="button" data-q="芒果乾">芒果乾</button>
-        </div>
+        <div class="chips" id="recentChips" hidden></div>
         <p class="panel-note">這頁只連官方網站，不經第三方案例庫。每國卡片上的查詢詞可以自己改（例如南韓改打韓文 파스타、日本改打日文 パスタ），改過的國家不會被上面的搜尋格覆蓋。</p>
       </section>
 
@@ -676,13 +669,29 @@
       qInput.addEventListener("keydown", function (e) {
         if (e.key === "Enter") { e.preventDefault(); document.getElementById("searchAll").click(); }
       });
-      document.querySelectorAll(".chip").forEach(function (chip) {
-        chip.addEventListener("click", function () {
-          qInput.value = chip.dataset.q;
-          refreshAll();
-          qInput.focus();
+      // 最近五次搜尋（localStorage，去重，點了直接查）
+      var RECENT_KEY="customsRecentSearches";
+      function loadRecent(){try{var a=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");return Array.isArray(a)?a.filter(function(x){return typeof x==="string"&&x.trim();}).slice(0,5):[];}catch(e){return[];}}
+      function renderRecent(){
+        var box=document.getElementById("recentChips"),list=loadRecent();
+        box.innerHTML="";
+        if(!list.length){box.hidden=true;return;}
+        box.hidden=false;
+        var label=document.createElement("span");label.textContent="最近搜尋：";box.appendChild(label);
+        list.forEach(function(term){
+          var b=document.createElement("button");b.className="chip";b.type="button";b.textContent=term;
+          b.addEventListener("click",function(){qInput.value=term;refreshAll();document.getElementById("searchAll").click();});
+          box.appendChild(b);
         });
-      });
+      }
+      window.__saveRecent=function(term){
+        term=String(term||"").trim();if(!term)return;
+        var list=loadRecent().filter(function(x){return x.toLowerCase()!==term.toLowerCase();});
+        list.unshift(term);list=list.slice(0,5);
+        try{localStorage.setItem(RECENT_KEY,JSON.stringify(list));}catch(e){}
+        renderRecent();
+      };
+      renderRecent();
 
 
       document.getElementById("copyList").addEventListener("click", function () {
@@ -864,6 +873,7 @@
   document.getElementById('searchAll').onclick=async function(){
     var q=document.getElementById('q').value.trim(),base=w.value.trim().replace(/\/$/,'');
     if(!q){alert('先打關鍵字或稅號');return;}
+    if(window.__saveRecent)window.__saveRecent(q);
     if(!base){alert('先在下面貼上 Worker 網址並儲存');document.getElementById('workerPanel').scrollIntoView();return;}
     localStorage.setItem('customsWorkerUrl',base);
     var terms=[];document.querySelectorAll('[data-term]').forEach(function(i){if(i.value.trim()&&i.value.trim()!==q)terms.push(i.dataset.term+':'+i.value.trim());});
