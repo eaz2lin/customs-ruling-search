@@ -737,16 +737,20 @@
         }
         var imgs=euThumbCache[ref];
         if(imgs.length){
-          el.innerHTML='<a href="'+esc(el.dataset.url)+'" target="_blank" rel="noopener" title="點圖開歐盟官方明細"><img src="'+esc(base+'/?euimg='+encodeURIComponent(imgs[0].thumb))+'" alt="EU BTI 圖片" loading="lazy" style="max-width:120px;max-height:90px;object-fit:contain;border:1px solid var(--line);border-radius:6px;display:block;margin:0 auto"></a>'
+          el.innerHTML='<a href="'+esc(el.dataset.url)+'" target="_blank" rel="noopener" title="點圖開歐盟官方明細"><img src="'+esc(base+'/?euimg='+encodeURIComponent(imgs[0].thumb))+'" alt="EU BTI 圖片" loading="eager" style="max-width:120px;max-height:90px;object-fit:contain;border:1px solid var(--line);border-radius:6px;display:block;margin:0 auto"></a>'
             +(imgs.length>1?'<span class="thumb-count">共 '+imgs.length+' 張</span>':'');
         }else{el.textContent='官方無圖';}
       }catch(e){el.textContent='圖片載入失敗';}
     }
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(entries){entries.forEach(function(en){
-        if(en.isIntersecting){io.unobserve(en.target);load(en.target);}});},{rootMargin:'200px'});
-      els.forEach(function(el){io.observe(el);});
-    }else{els.forEach(load);}
+    // 不靠 IntersectionObserver（表格容器內易漏觸發）：排隊載入，併發 6
+    var queue=els.slice(),active=0;
+    function pump(){
+      while(active<6&&queue.length){
+        active++;
+        load(queue.shift()).then(function(){active--;pump();},function(){active--;pump();});
+      }
+    }
+    pump();
   }
   function renderKrDetail(j,box){
     box.innerHTML='<table>'+j.fields.map(function(f){return '<tr><th>'+esc(clean(f.label))+'</th><td>'+esc(clean(f.value))+'</td></tr>';}).join('')
@@ -826,8 +830,6 @@
     try{
       var r=await fetch(base+'/?q='+encodeURIComponent(q)+(terms.length?'&terms='+encodeURIComponent(terms.join(',')):''));
       var j=await r.json(); if(j.error) throw new Error(j.error);
-      var chips=j.results.map(function(c){var t={ok:'查到 '+(c.total??c.cases.length)+' 件',not_found:'查不到',failed:'查詢失敗',manual:'人工查'}[c.status];
-        return '<span class="badge '+(c.status==='ok'?'auto':'manual')+'" style="margin:2px">'+esc(c.code)+' '+esc(c.name)+'：'+t+'</span>';}).join(' ');
       var flat=[],seq=0;
       var qDigits=q.replace(/[^0-9]/g,''),isTariffQ=/^\d{4}([.\-]?\d{2}){0,3}$/.test(q);
       function tariffTokens(f){return String(f||'').split(/[;,\s]+/).map(function(t){return t.trim().replace(/\.+$/,'');}).filter(function(t){return /\d{4}/.test(t);});}
@@ -881,7 +883,6 @@
         }else if(o.c.code==='US'&&(o.x.clipId||o.x.ref)){
           var usid=String(o.x.ref||'').replace(/^(NY|HQ)\s+/i,'').replace(/\s+/g,'');
           linkCell='<button type="button" class="kr-detail-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
-            +'<button type="button" class="kr-print-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
             +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗</a>':'');
         }else if(o.c.code==='PH'){
           // 菲律賓原文 PDF 存在 Google Drive（辦公室打不開）：經後台 ?pdf= 代理開啟，
@@ -910,7 +911,7 @@
           html+='<tr class="kr-detail-row" hidden><td colspan="5"><div class="kr-detail" id="'+o.id+'-detail" hidden></div></td></tr>';
         }});}
       else{html+='<tr><td colspan="5">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
-      html+='</tbody></table></div><p>'+chips+'</p>';
+      html+='</tbody></table></div>';
       j.results.filter(function(c){return c.status!=='ok';}).forEach(function(c){
         if(c.code==='US'){
           var usUrl='https://rulings.cbp.gov/search?term='+encodeURIComponent(c.term||q)+'&collection=ALL&commodityGrouping=ALL&sortBy=RELEVANCE&pageSize=30&page=1';
