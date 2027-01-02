@@ -440,21 +440,15 @@
           ],
         },
         {
-          code: "PH", name: "菲律賓", group: "manual", badge: "官方存檔＋限定搜尋", badgeClass: "manual",
+          code: "PH", name: "菲律賓", group: "manual", badge: "一鍵自動查＋官方存檔", badgeClass: "manual",
           system: "TCC/AR 預先裁定（關稅委員會）",
-          how: "TCC/AR 裁定有編號、可引用。委員會存檔只有 2004–2021 年，近年裁定公布在海關站公告；用限定官方網域搜尋找近年 PDF。",
-          host: "tariffcommission.gov.ph／customs.gov.ph",
+          how: "上方搜尋框已自動查關稅委員會官方裁定清單，不用另外搜尋。表格裡「原文 PDF ↗」就是該件裁定原文（委員會官方頁連結的 PDF）；標「官方舊清單未提供逐件原文」的，官方只公布清單、沒有逐件原文，連結連到清單頁。菲律賓海關網站 customs.gov.ph 目前回 403 打不開，所以不放連結。",
+          host: "tariffcommission.gov.ph",
           termLabel: "查詢詞（英文／稅號）",
           primary: function () {
-            return { label: "開 TCC 裁定存檔（2004–2021）", url: "https://tariffcommission.gov.ph/tcc-rulings-issued/" };
+            return { label: "開 TCC 裁定存檔（官方，含近年）", url: "https://tariffcommission.gov.ph/tcc-rulings-issued/" };
           },
-          extras: [
-            { label: "菲律賓海關", url: "https://customs.gov.ph/" },
-            {
-              label: "限定官方網域搜尋",
-              url: function (t) { return siteSearch("site:customs.gov.ph TCC/AR advance ruling " + t); },
-            },
-          ],
+          extras: [],
         },
         {
           code: "VN", name: "越南", group: "pdf", badge: "官方通知 PDF", badgeClass: "pdf",
@@ -818,6 +812,14 @@
           linkCell='<button type="button" class="kr-detail-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
             +'<button type="button" class="kr-print-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
             +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗（未驗證）</a>':'');
+        }else if(o.c.code==='PH'){
+          // 菲律賓原文在關稅委員會官方清單頁連結的 PDF（Google Drive）；舊清單無逐件原文，連清單頁並標明
+          if(/drive\.google\.com/i.test(o.x.url||'')){
+            linkCell='<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">原文 PDF ↗</a>';
+          }else{
+            linkCell=(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方清單頁 ↗</a>':'')
+              +'<br><span>官方舊清單未提供逐件原文</span>';
+          }
         }else{
           linkCell=o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'';
         }
