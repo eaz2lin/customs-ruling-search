@@ -721,6 +721,33 @@
       return '<a href="'+esc(src)+'" target="_blank" rel="noopener"><img src="'+esc(src)+'" alt="관련 이미지" loading="eager"></a>';
     }).join('')+'</div>';
   }
+
+  // 歐盟 BTI 圖片：清單無圖、明細才有且多數無圖；只載入畫面可見列，逐件查官方明細
+  var euThumbCache={};
+  function setupEuThumbs(){
+    var base=w.value.trim().replace(/\/$/,'');
+    var els=[].slice.call(res.querySelectorAll('.eu-thumb'));
+    if(!els.length)return;
+    async function load(el){
+      var ref=el.dataset.ref;
+      try{
+        if(!(ref in euThumbCache)){
+          var r=await fetch(base+'/?detail=EU&ref='+encodeURIComponent(ref));
+          var j=await r.json(); euThumbCache[ref]=(j&&j.images)||[];
+        }
+        var imgs=euThumbCache[ref];
+        if(imgs.length){
+          el.innerHTML='<a href="'+esc(el.dataset.url)+'" target="_blank" rel="noopener" title="點圖開歐盟官方明細"><img src="'+esc(base+'/?euimg='+encodeURIComponent(imgs[0].thumb))+'" alt="EU BTI 圖片" loading="lazy" style="max-width:120px;max-height:90px;object-fit:contain;border:1px solid var(--line);border-radius:6px;display:block;margin:0 auto"></a>'
+            +(imgs.length>1?'<span class="thumb-count">共 '+imgs.length+' 張</span>':'');
+        }else{el.textContent='官方無圖';}
+      }catch(e){el.textContent='圖片載入失敗';}
+    }
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(entries){entries.forEach(function(en){
+        if(en.isIntersecting){io.unobserve(en.target);load(en.target);}});},{rootMargin:'200px'});
+      els.forEach(function(el){io.observe(el);});
+    }else{els.forEach(load);}
+  }
   function renderKrDetail(j,box){
     box.innerHTML='<table>'+j.fields.map(function(f){return '<tr><th>'+esc(clean(f.label))+'</th><td>'+esc(clean(f.value))+'</td></tr>';}).join('')
       +(j.images&&j.images.length?'<tr><th>관련 이미지</th><td>'+krImgsHtml(j.images)+'</td></tr>':'')
@@ -871,6 +898,9 @@
           linkCell=o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'';
         }
         var thumbCell='';
+        if(o.c.code==='EU'&&o.x.ref){
+          thumbCell='<span class="eu-thumb" data-ref="'+esc(o.x.ref)+'" data-url="'+esc(o.x.url||'')+'">載入中…</span>';
+        }
         if(o.c.code==='KR'&&krid&&o.x.thumbId){
           thumbCell='<button type="button" class="kr-thumb-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail" title="點圖看案例內容"><img src="'+esc(base+'/?img='+encodeURIComponent(o.x.thumbId))+'" alt="관련 이미지" loading="lazy"></button>'
             +(o.x.imageCount>1?'<span class="thumb-count">共 '+esc(o.x.imageCount)+' 張</span>':'');
@@ -888,7 +918,7 @@
           return;
         }
         html+='<p>['+esc(c.name)+'] '+esc(c.note||'')+(c.entryUrl?' <a href="'+esc(c.entryUrl)+'" target="_blank" rel="noopener">開官方入口</a>':'')+'</p>';});
-      res.innerHTML=html;
+      res.innerHTML=html;setupEuThumbs();
     }catch(e){res.innerHTML='<p>後台查詢失敗：'+esc(e.message)+'。請確認 Worker 網址正確、已部署。</p>';}
   };
 })();
