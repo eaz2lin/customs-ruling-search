@@ -446,7 +446,7 @@
         {
           code: "PH", name: "菲律賓", group: "manual", badge: "一鍵自動查＋官方存檔", badgeClass: "manual",
           system: "TCC/AR 預先裁定（關稅委員會）",
-          how: "上方搜尋框已自動查關稅委員會官方裁定清單，不用另外搜尋。表格裡「原文 PDF ↗」就是該件裁定原文（委員會官方頁連結的 PDF）；標「官方舊清單未提供逐件原文」的，官方只公布清單、沒有逐件原文，連結連到清單頁。菲律賓海關網站 customs.gov.ph 目前回 403 打不開，所以不放連結。",
+          how: "上方搜尋框已自動查關稅委員會官方裁定清單，不用另外搜尋。表格裡「原文 PDF ↗」就是該件裁定原文（委員會官方頁連結的 Google Drive PDF，經後台代理開啟，辦公室不用直連 Drive）；標「官方舊清單未提供逐件原文」的，官方只公布清單、沒有逐件原文，連結連到清單頁。菲律賓海關網站 customs.gov.ph 目前回 403 打不開，所以不放連結。",
           host: "tariffcommission.gov.ph",
           termLabel: "查詢詞（英文／稅號）",
           primary: function () {
@@ -838,9 +838,12 @@
             +'<button type="button" class="kr-print-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
             +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗</a>':'');
         }else if(o.c.code==='PH'){
-          // 菲律賓原文在關稅委員會官方清單頁連結的 PDF（Google Drive）；舊清單無逐件原文，連清單頁並標明
-          if(/drive\.google\.com/i.test(o.x.url||'')){
-            linkCell='<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">原文 PDF ↗</a>';
+          // 菲律賓原文 PDF 存在 Google Drive（辦公室打不開）：經後台 ?pdf= 代理開啟，
+          // 另保留官方清單頁連結；舊清單無逐件原文，連清單頁並標明
+          var phPdfId=o.x.pdfId||((o.x.url||'').match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i)||[])[1]||'';
+          if(phPdfId){
+            linkCell='<a class="official" href="'+esc(base+'/?pdf='+encodeURIComponent(phPdfId))+'" target="_blank" rel="noopener">原文 PDF ↗</a>'
+              +'<br><a class="official" href="'+esc(o.x.listUrl||'https://tariffcommission.gov.ph/tcc-rulings-issued/')+'" target="_blank" rel="noopener">官方清單頁 ↗</a>';
           }else{
             linkCell=(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方清單頁 ↗</a>':'')
               +'<br><span>官方舊清單未提供逐件原文</span>';
