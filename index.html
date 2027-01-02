@@ -1,845 +1,571 @@
-<!doctype html>
-<html lang="zh-Hant">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
-    <title>海關案例統整查詢網頁</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet" />
-    <style>
-      :root {
-        color-scheme: light dark;
-        --bg: #e9eef3;
-        --panel: #ffffff;
-        --panel-2: #f3f6f9;
-        --ink: #12283d;
-        --muted: #5a6d7f;
-        --line: #c9d4df;
-        --navy: #0e2a44;
-        --navy-2: #16406a;
-        --teal: #0b7a6e;
-        --teal-soft: #e0f2ef;
-        --amber: #9a6206;
-        --amber-soft: #fdf0d7;
-        --slate-soft: #e6ecf2;
-        --focus: #1a73c9;
-        --shadow: 0 10px 28px rgba(14, 42, 68, .10);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #0b141f;
-          --panel: #13222f;
-          --panel-2: #0f1c28;
-          --ink: #e7eef5;
-          --muted: #9db0c1;
-          --line: #2b3f52;
-          --navy: #d7e6f5;
-          --navy-2: #9fc3e8;
-          --teal: #3ec9b6;
-          --teal-soft: #10322e;
-          --amber: #eec27a;
-          --amber-soft: #38290d;
-          --slate-soft: #1b2d3e;
-          --focus: #6db3f2;
-          --shadow: 0 10px 28px rgba(0, 0, 0, .35);
-        }
-      }
-      * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-        line-height: 1.55;
-        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
-      }
-      button, a.btn, input { min-height: 2.5rem; }
-      .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 18px 56px; }
-
-      /* ---------- search panel ---------- */
-      .search-panel {
-        background: var(--navy);
-        color: #eef4fa;
-        border-radius: 18px;
-        padding: 26px 28px 22px;
-        box-shadow: var(--shadow);
-      }
-      @media (prefers-color-scheme: dark) {
-        .search-panel { background: #102a44; color: #eef4fa; }
-      }
-      .search-panel h1 { margin: 0 0 6px; font-size: clamp(1.45rem, 3.2vw, 2.1rem); font-weight: 900; letter-spacing: .01em; }
-      .search-panel .sub { margin: 0 0 18px; color: #b9cddd; font-size: .98rem; }
-      .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
-      .search-box { flex: 1 1 340px; position: relative; }
-      .search-box input {
-        width: 100%; height: 58px; border-radius: 12px; border: 2px solid transparent;
-        padding: 0 118px 0 18px; font-size: 1.2rem; font-weight: 700; font-family: inherit;
-        background: #fff; color: #12283d; outline: none;
-      }
-      .search-box input:focus { border-color: var(--focus); }
-      .mode-tag {
-        position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-        font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-        background: var(--slate-soft); color: var(--navy-2); white-space: nowrap; pointer-events: none;
-      }
-      .big-btn {
-        height: 58px; padding: 0 22px; border: 0; border-radius: 12px; cursor: pointer;
-        font-family: inherit; font-size: 1.02rem; font-weight: 900;
-        background: var(--teal); color: #fff;
-      }
-      .big-btn:hover { filter: brightness(1.08); }
-      .ghost-btn {
-        height: 58px; padding: 0 18px; border-radius: 12px; cursor: pointer;
-        font-family: inherit; font-size: .98rem; font-weight: 700;
-        background: transparent; color: #eef4fa; border: 1.5px solid #4a6a8a;
-      }
-      .ghost-btn:hover { border-color: #8fb0cf; }
-      .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: .9rem; color: #b9cddd; }
-      .chip {
-        border: 1px solid #4a6a8a; background: rgba(255,255,255,.06); color: #eef4fa;
-        border-radius: 999px; padding: 6px 14px; cursor: pointer; font-family: inherit; font-size: .92rem; min-height: 36px;
-      }
-      .chip:hover { background: rgba(255,255,255,.14); }
-      .panel-note { margin: 14px 0 0; font-size: .9rem; color: #9fb8cf; }
-
-      /* ---------- sections & cards ---------- */
-      .group { margin-top: 34px; }
-      .group-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-      .group-head h2 { margin: 0; font-size: 1.28rem; font-weight: 900; color: var(--navy); }
-      .group-head .count { font-family: "IBM Plex Mono", monospace; font-size: .85rem; color: var(--muted); }
-      .group-desc { margin: 0 0 16px; color: var(--muted); font-size: .95rem; max-width: 72ch; }
-      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-      @media (max-width: 1020px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-      @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .wrap { padding: 14px 12px 48px; } .search-panel { padding: 20px 16px 18px; } }
-
-      .card {
-        background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-        padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow);
-      }
-      .card-top { display: flex; align-items: center; gap: 10px; }
-      .code {
-        font-family: "IBM Plex Mono", monospace; font-weight: 700; font-size: .82rem;
-        background: var(--navy); color: #fff; border-radius: 7px; padding: 3px 8px; letter-spacing: .06em;
-      }
-      @media (prefers-color-scheme: dark) { .code { background: #24507e; } }
-      .card-top h3 { margin: 0; font-size: 1.18rem; font-weight: 900; }
-      .badge { margin-left: auto; font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-      .badge.auto { background: var(--teal-soft); color: var(--teal); }
-      .badge.manual { background: var(--amber-soft); color: var(--amber); }
-      .badge.pdf { background: var(--slate-soft); color: var(--muted); }
-      .system { margin: 0; font-weight: 700; color: var(--navy-2); font-size: .95rem; }
-      .how { margin: 0; font-size: .93rem; }
-      .note { margin: 0; font-size: .86rem; color: var(--muted); }
-      .term-row { display: flex; gap: 8px; margin-top: auto; }
-      .term-row label { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: .78rem; font-weight: 700; color: var(--muted); }
-      .term-row input {
-        width: 100%; height: 42px; border-radius: 9px; border: 1.5px solid var(--line);
-        background: var(--panel-2); color: var(--ink); padding: 0 12px;
-        font-family: inherit; font-size: .98rem; font-weight: 700; outline: none;
-      }
-      .term-row input:focus { border-color: var(--focus); }
-      .term-row input.edited { border-color: var(--amber); }
-      .copy-btn {
-        align-self: flex-end; height: 42px; padding: 0 14px; border-radius: 9px; cursor: pointer;
-        border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
-        font-family: inherit; font-weight: 700; font-size: .9rem; white-space: nowrap;
-      }
-      .copy-btn:hover { border-color: var(--focus); color: var(--focus); }
-      .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-      a.btn {
-        display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
-        border-radius: 10px; padding: 9px 16px; font-weight: 900; font-size: .96rem;
-        background: var(--navy); color: #fff;
-      }
-      @media (prefers-color-scheme: dark) { a.btn { background: #24507e; } }
-      a.btn:hover { filter: brightness(1.15); }
-      a.btn.secondary { background: var(--panel-2); color: var(--navy-2); border: 1.5px solid var(--line); font-weight: 700; }
-      a.btn.secondary:hover { border-color: var(--focus); color: var(--focus); filter: none; }
-      .host { font-family: "IBM Plex Mono", monospace; font-size: .76rem; color: var(--muted); word-break: break-all; }
-
-      .foot {
-        margin-top: 40px; background: var(--panel); border: 1px solid var(--line);
-        border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow);
-      }
-      .foot h2 { margin: 0 0 10px; font-size: 1.12rem; font-weight: 900; color: var(--navy); }
-      .foot ul { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; font-size: .94rem; }
-      .toast {
-        position: fixed; left: 50%; bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        transform: translate(-50%, 16px); background: var(--navy); color: #fff;
-        padding: 11px 20px; border-radius: 999px; font-weight: 700; font-size: .94rem;
-        opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 50;
-        max-width: calc(100vw - 32px); text-align: center; box-shadow: var(--shadow);
-      }
-      @media (prefers-color-scheme: dark) { .toast { background: #24507e; } }
-      .toast.show { opacity: 1; transform: translate(-50%, 0); }
-
-
-      /* ---------- Korea case detail/print ---------- */
-      .kr-detail-btn,.kr-print-btn{font-size:.85rem;font-weight:700;padding:4px 12px;margin:6px 6px 2px 0;border:0;border-radius:8px;cursor:pointer;font-family:inherit;min-height:32px}
-      .kr-detail-btn{background:var(--slate-soft);color:var(--navy-2)}
-      .kr-print-btn{background:#fdf2f2;color:#a85d5d}
-      @media (prefers-color-scheme: dark){.kr-print-btn{background:#3a2323;color:#e8a3a3}}
-      .kr-detail{margin:8px 0 4px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-      .kr-detail table{border-collapse:collapse;width:100%}
-      .kr-detail th{text-align:left;vertical-align:top;color:var(--muted);font-weight:600;padding:5px 12px 5px 0;white-space:nowrap;width:90px}
-      .kr-detail td{padding:5px 0;white-space:pre-wrap;word-break:break-word}
-      #print-area{display:none}
-      @media print{
-        body{background:#fff}
-        .wrap,.toast{display:none}
-        #print-area{display:block;padding:8px 4px;color:#000}
-        #print-area *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        #print-area table{border-collapse:collapse;width:100%;border:1px solid #d9d9d9;border-top:2px solid #999}
-        #print-area th{width:20%;background:#f2f2f2;color:#333;font-weight:400;text-align:right;vertical-align:middle;padding:8px 12px;white-space:nowrap;border:1px solid #e3e3e3}
-        #print-area td{padding:8px 12px;white-space:pre-wrap;word-break:break-word;border:1px solid #e3e3e3}
-        #print-area .p-ref{color:#e60012;background:#ffff00;font-weight:700;padding:0 2px}
-        #print-area .p-src{margin-top:10px;font-size:12px;color:#444;word-break:break-all}
-      }
-      /* ---------- results table ---------- */
-      .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #b8c4d4; border-radius: 12px; margin: 12px 0 18px; }
-      table.results-table { border-collapse: collapse; table-layout: fixed; width: 100%; min-width: 640px; font-size: .93rem; }
-      .results-table col.col-country { width: 8%; }
-      .results-table col.col-tariff { width: 28%; }
-      .results-table col.col-title { width: 52%; }
-      .results-table col.col-link { width: 12%; }
-      .results-table th { background: var(--navy); color: #fff; text-align: left; padding: 9px 12px; font-weight: 900; border: 1px solid #b8c4d4; overflow-wrap: break-word; }
-      @media (prefers-color-scheme: dark) { .results-table th { background: #24507e; } }
-      .results-table td { padding: 8px 12px; border: 1px solid #b8c4d4; vertical-align: top; overflow-wrap: break-word; }
-      .results-table tbody tr:hover { background: var(--panel-2); }
-      .results-table td.country { font-weight: 700; word-break: break-word; }
-      .results-table td.tariff { font-family: "IBM Plex Mono", monospace; font-weight: 700; color: var(--navy-2); white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
-      .results-table td.title-preview { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
-      .results-table td.link-cell { word-break: break-word; }
-      .results-table a.official { text-decoration: none; }
-      @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
-    </style>
-  </head>
-  <body>
-    <main class="wrap">
-      <section class="search-panel" aria-label="查詢">
-        <h1>13 國海關案例，一鍵查詢</h1>
-        <p class="sub">打關鍵字或稅號，按「查詢全部國家」，查到的案例直接顯示在下面，不會跳出其他國家網頁。</p>
-        <div class="search-row">
-          <div class="search-box">
-            <input id="q" type="text" placeholder="例如 pasta、macaron、義大利麵 或 1905.90" autocomplete="off" />
-            <span class="mode-tag" id="modeTag">關鍵字模式</span>
-          </div>
-          <button class="big-btn" id="searchAll" type="button">查詢全部國家</button>
-          <button class="ghost-btn" id="copyList" type="button">複製查詢清單</button>
-        </div>
-        <div class="chips">
-          <span>試試看：</span>
-          <button class="chip" type="button" data-q="pasta">pasta</button>
-          <button class="chip" type="button" data-q="macaron">macaron</button>
-          <button class="chip" type="button" data-q="1905.90">1905.90</button>
-          <button class="chip" type="button" data-q="coconut water">coconut water</button>
-          <button class="chip" type="button" data-q="芒果乾">芒果乾</button>
-        </div>
-        <p class="panel-note">這頁只連官方網站，不經第三方案例庫。每國卡片上的查詢詞可以自己改（例如南韓改打韓文 파스타、日本改打日文 パスタ），改過的國家不會被上面的搜尋格覆蓋。</p>
-      </section>
-
-      
-      <section class="foot" id="workerPanel" aria-label="查詢結果">
-        <h2>查詢結果</h2>
-        <div id="results"><p style="margin:0">還沒查詢。在上面打關鍵字，按「查詢全部國家」，案例會顯示在這裡。</p></div>
-        <details style="margin-top:16px">
-          <summary>後台設定（不用改）</summary>
-          <p style="margin:10px 0">南韓、美國、英國、歐盟、日本、菲律賓、澳洲、加拿大、中國共 9 國由後台自動查官方網站；台灣、泰國、越南、印度顯示官方入口人工查。結果整理成案例總表，不是 AI 最終分析。</p>
-          <div class="term-row"><label>Worker 網址<input id="workerUrl" type="url" placeholder="https://customs-search.你的帳號.workers.dev" /></label>
-          <button class="copy-btn" id="saveWorker" type="button">儲存</button></div>
-        </details>
-      </section>
-
-      <details class="foot">
-        <summary>各國官方入口（人工查）</summary>
-        <div id="groups"></div>
-      </details>
-
-      <details class="foot">
-        <summary>查的時候記得</summary>
-      <section aria-label="使用提醒">
-        <ul>
-          <li><strong>語言：</strong>英文關鍵字最適合美國、英國、歐盟、加拿大、菲律賓、印度、澳洲；南韓查韓文、日本查日文、泰國查泰文、越南查越南文、中國查簡體、台灣查繁體，命中率差很多。</li>
-          <li><strong>稅號模式：</strong>打 1905.90 或 190590 都一樣，後台自動兩種格式一起查、合併去重；人工查的國家把稅號貼進官方搜尋頁的稅號欄。</li>
-          <li><strong>引用案例：</strong>記完整編號（美國 NY／HQ、歐盟 BTI 全號、英國 9 位數、南韓參照編號、日本登録番号、印度 CAAR 全號），不要只記稅號。</li>
-          <li><strong>查不到 ≠ 沒有：</strong>越南、印度沒有關鍵字搜尋站，台灣單一窗口也常擋自動存取；查不到先換同義詞或該國語言再查。</li>
-          <li>要我幫你把 13 國結果整理成「最有可能的稅則」最終分析，回 Muse 給我關鍵字，或用「海關案例自動查詢」空間。</li>
-        </ul>
-      </section>
-      </details>
-    </main>
-    <div id="print-area"></div>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-    <script>
-      var GROUPS = [
-        {
-          id: "auto",
-          title: "可自動帶關鍵字",
-          desc: "按下去直接開該國官方搜尋結果，關鍵字或稅號已經帶好。歐盟要兩步：先開官方入口建立連線，再開帶關鍵字的結果頁。",
-        },
-        {
-          id: "manual",
-          title: "開官方搜尋頁，貼上查詢詞",
-          desc: "這些國家的官方系統不接受網址帶關鍵字。先按「複製」複製該國查詢詞，再開官方頁貼進搜尋欄。",
-        },
-        {
-          id: "pdf",
-          title: "沒有搜尋站：官方 PDF／清單",
-          desc: "越南、印度、澳洲沒有關鍵字案例查詢介面，案例以官方 PDF 公布。用限定官方網域搜尋找 PDF，或開官方清單後 Ctrl+F 找關鍵字。",
-        },
-      ];
-
-      function enc(s) { return encodeURIComponent(s); }
-      function digits(s) { return s.replace(/\D/g, ""); }
-      function siteSearch(query) {
-        return "https://www.google.com/search?q=" + enc(query);
-      }
-
-      var COUNTRIES = [
-        {
-          code: "US", name: "美國", group: "auto", badge: "自動帶入", badgeClass: "auto",
-          system: "CBP CROSS 裁定資料庫",
-          how: "關鍵字或稅號直接查，結果依相關性排序。編號如 NY N366044、HQ H035563；查到後注意有沒有被修改或撤銷（revoked／modified）。",
-          host: "rulings.cbp.gov",
-          termLabel: "查詢詞（英文／稅號）",
-          primary: function (t) {
-            return {
-              label: "查美國 CROSS",
-              url: "https://rulings.cbp.gov/search?term=" + enc(t) + "&collection=ALL&sortBy=RELEVANCE&pageSize=30&page=1",
-            };
-          },
-          extras: [{ label: "CROSS 首頁", url: "https://rulings.cbp.gov/" }],
-        },
-        {
-          code: "UK", name: "英國", group: "auto", badge: "自動帶入", badgeClass: "auto",
-          system: "HMRC ATaR 預先稅則裁定",
-          how: "關鍵字、稅號或裁定編號直接查。編號為 9 位數字（如 600011867），結果含產品描述、稅號與效期。",
-          host: "www.tax.service.gov.uk",
-          termLabel: "查詢詞（英文／稅號）",
-          primary: function (t) {
-            return {
-              label: "查英國 ATaR",
-              url: "https://www.tax.service.gov.uk/search-for-advance-tariff-rulings/search?query=" + enc(t),
-            };
-          },
-          extras: [{ label: "ATaR 搜尋頁", url: "https://www.tax.service.gov.uk/search-for-advance-tariff-rulings/search" }],
-        },
-        {
-          code: "EU", name: "歐盟", group: "auto", badge: "自動帶入（兩步）", badgeClass: "auto",
-          system: "BTI consultation（EBTI）",
-          how: "只查 BTI consultation。先按「① 開官方入口」建立連線（開新分頁就好），再按「② 看查詢結果」；跳過第一步結果頁會出錯。BTI 編號要記完整，如 DEBTI3668/24-1。",
-          note: "產品描述是核發國語言：英文查不到時，換法文或德文詞再查一次。",
-          host: "ec.europa.eu",
-          termLabel: "查詢詞（英文／稅號）",
-          primary: function (t, mode) {
-            var p = [
-              "viewVal=", "totalRecords=", "Lang=en", "offset=1", "allRecords=0",
-              "refcountry=", "reference=", "valstartdate=", "valstartdateto=",
-              "valenddate=", "valenddateto=", "suppldate=",
-              "nomenc=" + (mode === "hs" ? enc(digits(t)) : ""),
-              "nomencto=", "keywordsearch=", "excludekeywordsearch=",
-              "descript=" + (mode === "hs" ? "" : enc(t)),
-              "orderby=", "exclude=", "keywordmatchrule=true",
-              "specialkeyword=", "excludespecialkeyword=",
-              "includeinvalid=false", "isVisitedRef=false",
-              "random=" + String(Math.floor(Math.random() * 10000000) + 1),
-            ].join("&");
-            return {
-              label: "② 看歐盟 BTI 結果",
-              url: "https://ec.europa.eu/taxation_customs/dds2/ebti/ebti_list.jsp?" + p,
-            };
-          },
-          extras: [
-            { label: "① 開官方入口（先按）", url: "https://ec.europa.eu/taxation_customs/dds2/ebti/ebti_consultation.jsp?Lang=en", first: true },
-          ],
-        },
-        {
-          code: "KR", name: "南韓", group: "manual", badge: "貼上查詢", badgeClass: "manual",
-          system: "CLIP 世界HS＞品目分類國內案例＞全部",
-          how: "開入口後在品名（품명）欄貼上查詢詞。案例以韓文為主：英文 pasta 要改查韓文 파스타，只用英文會漏掉；品名欄有時有英文名，可兩個都試。",
-          host: "unipass.customs.go.kr",
-          termLabel: "查詢詞（韓文最佳）",
-          primary: function () {
-            return {
-              label: "開南韓 CLIP 案例查詢",
-              url: "https://unipass.customs.go.kr/clip/index.do?opnurl=/prlstclsfsrch/openULS0203042S.do",
-            };
-          },
-          extras: [],
-        },
-        {
-          code: "JP", name: "日本", group: "manual", badge: "一鍵自動查", badgeClass: "auto",
-          system: "稅關 事前教示（品目分類）",
-          how: "不用開日本網站：按上面「查詢全部國家」就直接查日本事前教示，結果出現在案例總表。日文查詢詞命中率最高（如 ポップコーン、パスタ），在下面查詢詞欄改日文；英文多半查不到。官方入口：searchsv/jitsv001.jsp。",
-          host: "www.customs.go.jp",
-          termLabel: "查詢詞（日文最佳）",
-          primary: function () {
-            return { label: "開日本事前教示檢索", url: "https://www.customs.go.jp/searchsv/jitsv001.jsp" };
-          },
-          extras: [
-            { label: "英文版檢索", url: "https://www.customs.go.jp/searchsv/jitsv002.jsp" },
-            { label: "事前教示說明", url: "https://www.customs.go.jp/tetsuzuki/bunrui/" },
-          ],
-        },
-        {
-          code: "TW", name: "台灣", group: "manual", badge: "貼上查詢", badgeClass: "manual",
-          system: "GC431 稅則預審／GC421 稅則疑義／GC441 WCO 彙編",
-          how: "關港貿單一窗口免登入。GC431 查預審案例、GC421 查疑義案例，貼上貨名關鍵字或稅號；GC441 是 WCO 分類決定中譯彙編 PDF 清單（46 項），無搜尋功能，下載後 Ctrl+F。",
-          note: "單一窗口有時連不上或很慢，換個時間再試；案例記發文文號（如 115CA0075）。",
-          host: "portal.sw.nat.gov.tw",
-          termLabel: "查詢詞（繁體中文／稅號）",
-          primary: function () {
-            return { label: "開 GC431 稅則預審", url: "https://portal.sw.nat.gov.tw/APGQ/GC431" };
-          },
-          extras: [
-            { label: "GC421 稅則疑義", url: "https://portal.sw.nat.gov.tw/APGQ/GC421" },
-            { label: "GC441 WCO 彙編", url: "https://portal.sw.nat.gov.tw/APGQ/GC441" },
-          ],
-        },
-        {
-          code: "CN", name: "中國", group: "manual", badge: "貼上查詢", badgeClass: "manual",
-          system: "归类预裁定（海關政務服務平台）",
-          how: "用 http 開（https 打不開），查简体中文詞。官方站常擋境外存取，連不上時稍後再試；查自己企業的決定書需登入平台。",
-          host: "online.customs.gov.cn",
-          termLabel: "查詢詞（简体中文／稅號）",
-          primary: function () {
-            return { label: "開中國海關政務服務平台", url: "http://online.customs.gov.cn/" };
-          },
-          extras: [{ label: "海關總署（http）", url: "http://www.customs.gov.cn/" }],
-        },
-        {
-          code: "TH", name: "泰國", group: "manual", badge: "貼上查詢", badgeClass: "manual",
-          system: "綜合稅則資料庫（Integrated Tariff Database）",
-          how: "用 http 開（https 打不開）。以稅則查詢為主、公開判例有限；關鍵字用泰文或稅號查。",
-          host: "itd.customs.go.th",
-          termLabel: "查詢詞（泰文／稅號）",
-          primary: function () {
-            return { label: "開泰國綜合稅則資料庫", url: "http://itd.customs.go.th/igtf/viewerImportTariff.do?param=main" };
-          },
-          extras: [],
-        },
-        {
-          code: "CA", name: "加拿大", group: "manual", badge: "官方頁＋限定搜尋", badgeClass: "manual",
-          system: "CBSA Advance Rulings 預先裁定",
-          how: "公開頁面以制度說明為主，個別裁定公開程度有限。先看官方預先裁定頁，再用限定官方網域搜尋找公開裁定文件。",
-          host: "www.cbsa-asfc.gc.ca",
-          termLabel: "查詢詞（英文／稅號）",
-          primary: function () {
-            return { label: "開 CBSA 預先裁定頁", url: "https://www.cbsa-asfc.gc.ca/import/ar-da/menu-eng.html" };
-          },
-          extras: [
-            {
-              label: "限定官方網域搜尋",
-              url: function (t) { return siteSearch("site:cbsa-asfc.gc.ca advance ruling tariff classification " + t); },
-            },
-          ],
-        },
-        {
-          code: "PH", name: "菲律賓", group: "manual", badge: "一鍵自動查＋官方存檔", badgeClass: "manual",
-          system: "TCC/AR 預先裁定（關稅委員會）",
-          how: "上方搜尋框已自動查關稅委員會官方裁定清單，不用另外搜尋。表格裡「原文 PDF ↗」就是該件裁定原文（委員會官方頁連結的 PDF）；標「官方舊清單未提供逐件原文」的，官方只公布清單、沒有逐件原文，連結連到清單頁。菲律賓海關網站 customs.gov.ph 目前回 403 打不開，所以不放連結。",
-          host: "tariffcommission.gov.ph",
-          termLabel: "查詢詞（英文／稅號）",
-          primary: function () {
-            return { label: "開 TCC 裁定存檔（官方，含近年）", url: "https://tariffcommission.gov.ph/tcc-rulings-issued/" };
-          },
-          extras: [],
-        },
-        {
-          code: "VN", name: "越南", group: "pdf", badge: "官方通知 PDF", badgeClass: "pdf",
-          system: "xác định trước mã số 預先核定通知",
-          how: "越南沒有案例查詢網站。預先核定通知以 PDF 公布在官方 files.customs.gov.vn（文號 …/TB-TCHQ）；用限定官方網域搜尋，查詢詞用越南文或英文產品名。",
-          note: "下方範例 PDF 只是單一案例，不是查詢入口。命中屬申請人個案通知。",
-          host: "files.customs.gov.vn",
-          termLabel: "查詢詞（越南文／英文）",
-          primary: function (t) {
-            return {
-              label: "限定官方網域搜尋通知 PDF",
-              url: siteSearch('site:files.customs.gov.vn "xác định trước mã số" ' + t),
-            };
-          },
-          extras: [
-            { label: "範例案例 PDF（非查詢入口）", url: "https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2024/12/26/6490.pdf" },
-          ],
-        },
-        {
-          code: "IN", name: "印度", group: "pdf", badge: "官方裁定 PDF", badgeClass: "pdf",
-          system: "CAAR 預先裁定（CBIC 官方 PDF）",
-          how: "CAAR 裁定以官方 PDF 公開於 CBIC 官網，有完整編號（如 CAAR/Mum/ARC/163/2025-26），但沒有專門查詢介面。用限定官方網域搜尋找裁定 PDF。",
-          note: "下方範例 PDF 只是單一案例，不是查詢入口。",
-          host: "www.cbic.gov.in",
-          termLabel: "查詢詞（英文／稅號）",
-          primary: function (t) {
-            return {
-              label: "限定官方網域搜尋 CAAR 裁定",
-              url: siteSearch("site:cbic.gov.in CAAR " + t),
-            };
-          },
-          extras: [
-            { label: "範例案例 PDF（非查詢入口）", url: "https://www.cbic.gov.in/content/anotherfile/media/CONTENTREPO/CAAR/caar-mum-163-24032026.pdf" },
-          ],
-        },
-        {
-          code: "AU", name: "澳洲", group: "pdf", badge: "官方先例清單 PDF", badgeClass: "pdf",
-          system: "ABF List of Current Precedents",
-          how: "開官方先例清單 PDF（344 筆）後按 Ctrl+F 找關鍵字或稅號；每筆有 precedent 編號、稅號與分類理由。",
-          note: "非拘束力的公開建議，不是正式裁定；清單停在 2022-01-11 未再更新，只作參考。",
-          host: "www.abf.gov.au",
-          termLabel: "查詢詞（英文／稅號，開 PDF 後 Ctrl+F）",
-          primary: function () {
-            return {
-              label: "開先例清單 PDF",
-              url: "https://www.abf.gov.au/tariff-classification-subsite/files/list-current-precedents.pdf",
-            };
-          },
-          extras: [
-            {
-              label: "Tariff public advice 官方頁",
-              url: "https://www.abf.gov.au/importing-exporting-and-manufacturing/tariff-classification/tariff-public-advice-products",
-            },
-          ],
-        },
-      ];
-
-      var qInput = document.getElementById("q");
-      var modeTag = document.getElementById("modeTag");
-      var toastEl = document.getElementById("toast");
-      var toastTimer = null;
-      var cards = {}; // code -> {country, termInput, primaryA, extraAs:[{def,a}]}
-
-      function currentMode() {
-        var q = qInput.value.trim();
-        return /^[\d.\-\s]+$/.test(q) && digits(q).length >= 4 ? "hs" : "keyword";
-      }
-
-      function toast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 3200);
-      }
-
-      function copyText(text, msg) {
-        function done() { toast(msg || ("已複製：" + text)); }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-        } else { fallback(); }
-        function fallback() {
-          var ta = document.createElement("textarea");
-          ta.value = text;
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand("copy"); done(); }
-          catch (e) { toast("複製失敗，請手動選取文字複製"); }
-          document.body.removeChild(ta);
-        }
-      }
-
-      function el(tag, cls, text) {
-        var n = document.createElement(tag);
-        if (cls) n.className = cls;
-        if (text != null) n.textContent = text;
-        return n;
-      }
-
-      function build() {
-        var root = document.getElementById("groups");
-        GROUPS.forEach(function (g) {
-          var sec = el("section", "group");
-          var head = el("div", "group-head");
-          var inGroup = COUNTRIES.filter(function (c) { return c.group === g.id; });
-          head.appendChild(el("h2", null, g.title));
-          head.appendChild(el("span", "count", inGroup.length + " 國"));
-          sec.appendChild(head);
-          sec.appendChild(el("p", "group-desc", g.desc));
-          var grid = el("div", "grid");
-          inGroup.forEach(function (c) { grid.appendChild(buildCard(c)); });
-          sec.appendChild(grid);
-          root.appendChild(sec);
-        });
-      }
-
-      function buildCard(c) {
-        var card = el("article", "card");
-        var top = el("div", "card-top");
-        top.appendChild(el("span", "code", c.code));
-        top.appendChild(el("h3", null, c.name));
-        top.appendChild(el("span", "badge " + c.badgeClass, c.badge));
-        card.appendChild(top);
-        card.appendChild(el("p", "system", c.system));
-        card.appendChild(el("p", "how", c.how));
-        if (c.note) card.appendChild(el("p", "note", c.note));
-
-        var termRow = el("div", "term-row");
-        var label = el("label", null, c.termLabel);
-        var input = document.createElement("input");
-        input.type = "text";
-        input.autocomplete = "off";
-        input.setAttribute("aria-label", c.name + "查詢詞");
-        input.dataset.term = c.code;
-        label.appendChild(input);
-        termRow.appendChild(label);
-        var copyBtn = el("button", "copy-btn", "複製");
-        copyBtn.type = "button";
-        copyBtn.addEventListener("click", function () {
-          if (!input.value.trim()) { toast("先在上方搜尋格打關鍵字，或直接在這格輸入"); input.focus(); return; }
-          copyText(input.value.trim());
-        });
-        termRow.appendChild(copyBtn);
-        card.appendChild(termRow);
-
-        var actions = el("div", "actions");
-        var entry = { country: c, termInput: input, primaryA: null, extraAs: [] };
-        // EU step 1 (first:true) renders before the primary button.
-        c.extras.filter(function (x) { return x.first; }).forEach(function (x) {
-          var a = el("a", "btn secondary", x.label);
-          a.target = "_blank"; a.rel = "noopener noreferrer";
-          actions.appendChild(a);
-          entry.extraAs.push({ def: x, a: a });
-        });
-        var primaryA = el("a", "btn", "");
-        primaryA.target = "_blank"; primaryA.rel = "noopener noreferrer";
-        actions.appendChild(primaryA);
-        entry.primaryA = primaryA;
-        c.extras.filter(function (x) { return !x.first; }).forEach(function (x) {
-          var a = el("a", "btn secondary", x.label);
-          a.target = "_blank"; a.rel = "noopener noreferrer";
-          actions.appendChild(a);
-          entry.extraAs.push({ def: x, a: a });
-        });
-        card.appendChild(actions);
-        card.appendChild(el("div", "host", c.host));
-
-        input.addEventListener("input", function () {
-          input.dataset.edited = input.value.trim() === qInput.value.trim() ? "" : "1";
-          input.classList.toggle("edited", !!input.dataset.edited);
-          refreshCard(entry);
-        });
-        cards[c.code] = entry;
-        return card;
-      }
-
-      function refreshCard(entry) {
-        var c = entry.country;
-        var term = entry.termInput.value.trim() || qInput.value.trim();
-        var mode = currentMode();
-        var p = c.primary(term, mode);
-        entry.primaryA.textContent = p.label + " ↗";
-        entry.primaryA.href = p.url;
-        entry.extraAs.forEach(function (x) {
-          x.a.href = typeof x.def.url === "function" ? x.def.url(term, mode) : x.def.url;
-        });
-      }
-
-      function refreshAll() {
-        var q = qInput.value.trim();
-        modeTag.textContent = currentMode() === "hs" ? "稅號模式" : "關鍵字模式";
-        Object.keys(cards).forEach(function (code) {
-          var entry = cards[code];
-          if (!entry.termInput.dataset.edited) {
-            entry.termInput.value = q;
-            entry.termInput.classList.remove("edited");
-          }
-          refreshCard(entry);
-        });
-      }
-
-      build();
-      refreshAll();
-      qInput.addEventListener("input", refreshAll);
-      qInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") { e.preventDefault(); document.getElementById("searchAll").click(); }
-      });
-      document.querySelectorAll(".chip").forEach(function (chip) {
-        chip.addEventListener("click", function () {
-          qInput.value = chip.dataset.q;
-          refreshAll();
-          qInput.focus();
-        });
-      });
-
-
-      document.getElementById("copyList").addEventListener("click", function () {
-        var q = qInput.value.trim();
-        if (!q) { toast("先打關鍵字或稅號"); qInput.focus(); return; }
-        var lines = [
-          "海關案例查詢：" + q + "（" + (currentMode() === "hs" ? "稅號" : "關鍵字") + "）",
-          "",
-        ];
-        COUNTRIES.forEach(function (c) {
-          var entry = cards[c.code];
-          var term = entry.termInput.value.trim() || q;
-          lines.push(c.name + "（" + c.system + "）查詢詞：" + term);
-          lines.push("  " + entry.primaryA.href);
-        });
-        copyText(lines.join("\n"), "已複製 13 國查詢清單");
-      });
-    </script>
-  
-<script>
-(function(){
-  var w=document.getElementById('workerUrl'),res=document.getElementById('results');
-  w.value=localStorage.getItem('customsWorkerUrl')||'https://customs-search.eaz2lin.workers.dev';
-  document.getElementById('saveWorker').onclick=function(){localStorage.setItem('customsWorkerUrl',w.value.trim());alert('已儲存 Worker 網址');};
-  function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function clean(s){var t=String(s||'');for(var i=0;i<2;i++){var ta=document.createElement('textarea');ta.innerHTML=t;t=ta.value;}return t.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();}
-  var krDetailCache={};
-  async function loadKrDetail(id,box,kind){
-    var cacheKey=(kind||'KR')+':'+id;
-    if(krDetailCache[cacheKey]){if(box&&!box.dataset.loaded)renderKrDetail(krDetailCache[cacheKey],box);return krDetailCache[cacheKey];}
-    var base=w.value.trim().replace(/\/$/,'');
-    var r=await fetch(base+(kind==='USCLIP'?'/?detail=USCLIP&id=':'/?detail=KR&rrdcNo=')+encodeURIComponent(id));
-    var j=await r.json();
-    if(j.ok&&j.fields&&j.fields.length){krDetailCache[cacheKey]=j;if(box)renderKrDetail(j,box);return j;}
-    throw new Error(j.note||'案例內容載入失敗，請再按一次。');
+// 海關案例查詢後台（Cloudflare Worker，單檔、無相依套件）
+// 用法：GET /?q=popcorn&countries=KR,US,UK,EU,JP,PH,AU&terms=KR:파스타,JP:ポップコーン
+// 南韓案例內容：GET /?detail=KR&rrdcNo=0072024003309（後台抓官方明細頁，頁面內展開，不用開 unipass；回傳含 images 官方圖片網址）
+// 南韓案例圖片：GET /?img=<attchFileId>（後台向 unipass 官方抓圖，辦公室不用直連 unipass）
+// 美國案例內容：GET /?detail=USCLIP&id=H307706（南韓 CLIP 外國案例收錄全文，驗證後回傳）
+// 只查各國海關官方網站；查不到就說查不到，不用第三方資料補。
+// 自動查：南韓 CLIP、英國 ATaR、歐盟 EBTI、日本事前教示、菲律賓 Tariff Commission、加拿大 CBSA National Rulings（公開清單 API）、中國歸類決定／預裁定（gss 官方查詢）、澳洲先例清單（官方 PDF 擷取，2022-01-11 版）。
+// 美國 CROSS 後台直連回 403（需瀏覽器驗證，不繞過）；改查南韓 CLIP 海外案例（美國）官方收錄的 CBP 裁定，連結回 CROSS 明細。
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+const MANUAL = {
+  TW:{name:"台灣",url:"https://portal.sw.nat.gov.tw/APGQ/GC431",note:"關港貿單一窗口擋自動查詢（連線逾時），請人工查 GC431 稅則預審／GC421 稅則疑義／GC441 WCO 分類決定。"},
+  TH:{name:"泰國",url:"https://tariffeservice.customs.go.th/ITRF/index.jsp",note:"泰國官方有稅則分類裁定搜尋系統（ITRF），但後台連線被官方站中斷（empty reply），無法自動查，請開官方頁人工查（泰文關鍵字／稅號，首次需勾選同意條款）。"},
+  VN:{name:"越南",url:"https://files.customs.gov.vn/CustomsCMS/TONG_CUC/2024/12/26/6490.pdf",note:"越南無案例搜尋站，官網亦連不上；只有官方 TB-TCHQ 通知 PDF（連結為範例案例，非查詢入口），請人工查。"},
+  IN:{name:"印度",url:"https://www.cbic.gov.in/",note:"印度 CAAR 裁定為 cbic.gov.in 官方 PDF，無專門關鍵字搜尋介面且官網連線不穩，請人工查。"},
+};
+const ENTRY={KR:"https://unipass.customs.go.kr/clip/index.do?opnurl=/prlstclsfsrch/openULS0203042S.do",
+  US:"https://rulings.cbp.gov/search",UK:"https://www.tax.service.gov.uk/search-for-advance-tariff-rulings/search",
+  EU:"https://ec.europa.eu/taxation_customs/dds2/ebti/ebti_consultation.jsp?Lang=en",
+  JP:"https://www.customs.go.jp/searchsv/jitsv001.jsp",PH:"https://tariffcommission.gov.ph/tcc-rulings-issued/",
+  AU:"https://www.abf.gov.au/tariff-classification-subsite/files/list-current-precedents.pdf",
+  CA:"https://ccp-pcc.cbsa-asfc.cloud-nuage.canada.ca/en/national-rulings",
+  CN:"http://gss.customs.gov.cn/CLSouter2020/Home/ClassifySearch"};
+const NAMES={KR:"南韓",US:"美國",UK:"英國",EU:"歐盟",JP:"日本",PH:"菲律賓",AU:"澳洲",CA:"加拿大",CN:"中國",
+  ...Object.fromEntries(Object.entries(MANUAL).map(([k,v])=>[k,v.name]))};
+// 美國 entryUrl 帶查詢詞，真人瀏覽器開啟即是 CROSS 搜尋結果（後台直查被 403 擋）
+const entryUrlFor=(code,term)=>code==="US"
+  ? "https://rulings.cbp.gov/search?term="+encodeURIComponent(term)+"&collection=ALL&commodityGrouping=ALL&sortBy=RELEVANCE&pageSize=30&page=1"
+  : ENTRY[code];
+const isTariff=q=>/^\d{4}([.\-]?\d{2}){0,3}$/.test(q.trim());
+// 稅號格式正規化：1905.90 與 190590 視為同一稅號，兩種格式都查（各國官網接受格式不一：
+// 南韓/美國 CLIP、菲律賓、澳洲用帶點；歐盟/日本/加拿大/中國用純數字；英國兩者結果可能不同）。
+const tariffDigits=q=>String(q||"").replace(/\D/g,"");
+const tariffDotted=q=>{const d=tariffDigits(q);return d.length<=4?d:d.slice(0,4)+"."+d.slice(4).replace(/(\d{2})(?=\d)/g,"$1.");};
+const tariffVariants=q=>[...new Set([tariffDotted(q),tariffDigits(q)])];
+// 已知只吃純數字（程式內已去點）的國家只查一次，避免重複請求；其餘帶點＋純數字都查再合併去重。
+const DIGITS_ONLY=new Set(["EU","JP","CA","CN"]);
+const variantsFor=(code,term)=>!isTariff(term)?[term]:(DIGITS_ONLY.has(code)?[tariffDigits(term)]:tariffVariants(term));
+function dedupeCases(cases){
+  const seen=new Set(),out=[];
+  for(const c of cases||[]){
+    const key=(c.rrdcNo||"")+"|"+(c.ref||"")+"|"+(c.url||"")+"|"+tariffDigits(c.tariff)+"|"+(c.title||"");
+    if(seen.has(key))continue; seen.add(key); out.push(c);
   }
-  function renderKrDetail(j,box){
-    box.innerHTML='<table>'+j.fields.map(function(f){return '<tr><th>'+esc(clean(f.label))+'</th><td>'+esc(clean(f.value))+'</td></tr>';}).join('')+'</table>';
-    box.dataset.loaded='1';
+  return out;
+}
+// 稅號欄常含多個稅號（如美國 "1006.30.9010; 9801.00.1095; 1904.90.0140"）；
+// 拆出每個稅號 token，只認「某個稅號以查詢前綴開頭」者，避免 1904.20/1904.10 混入 1904.90 查詢。
+const tariffTokens=field=>String(field||"").split(/[;,\s]+/).map(t=>t.trim().replace(/\.+$/,"")).filter(t=>/\d{4}/.test(t));
+const matchedTariff=(field,term)=>{const d=String(term||"").replace(/\D/g,"");
+  return tariffTokens(field).find(t=>t.replace(/\D/g,"").startsWith(d))||"";};
+// 稅號模式後處理：只留稅號欄含查詢前綴的案例，符合的稅號排到欄位最前，依符合稅號排序
+function filterTariffCases(cases,term){
+  const out=[];
+  for(const c of cases||[]){
+    const m=matchedTariff(c.tariff,term); if(!m) continue;
+    const rest=tariffTokens(c.tariff).filter(t=>t!==m);
+    out.push({...c,matchedTariff:m,tariff:[m,...rest].join("; ")});
   }
-  var PRINT_CSS="*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:'Noto Sans TC','Microsoft JhengHei',sans-serif;color:#000;padding:24px}table{border-collapse:collapse;width:100%;border:1px solid #d9d9d9;border-top:2px solid #999}th{width:20%;background:#f2f2f2;color:#333;font-weight:400;text-align:right;vertical-align:middle;padding:8px 12px;white-space:nowrap;border:1px solid #e3e3e3}td{padding:8px 12px;white-space:pre-wrap;word-break:break-word;border:1px solid #e3e3e3}.p-ref{color:#e60012;background:#ffff00;font-weight:700;padding:0 2px}.p-src{margin-top:10px;font-size:12px;color:#444;word-break:break-all}";
-  function printTable(fields){
-    return '<table>'+fields.map(function(f){
-      var label=clean(f.label),val=esc(clean(f.value));
-      if(label==='참조번호'||label==='裁定編號')val='<span class="p-ref">'+val+'</span>';
-      return '<tr><th>'+esc(label)+'</th><td>'+val+'</td></tr>';
-    }).join('')+'</table>';
+  out.sort((a,b)=>{const ta=a.matchedTariff.replace(/\D/g,""),tb=b.matchedTariff.replace(/\D/g,"");
+    return ta<tb?-1:ta>tb?1:0;});
+  return out;
+}
+// 清理官方頁面文字：南韓明細的 물품설명/결정사유 內含「跳脫過的 HTML」
+// （如 &lt;a href=&#034;#none&#034; ... title=&#034;...&#034;&gt;제1904호&lt;/a&gt;、&lt;br /&gt;），
+// 直接顯示會變成 <a href=... 亂碼。需把跳脫標籤與真標籤都去掉、只留內文，<br> 轉換行，
+// 並解碼 HTML entities（&nbsp; &amp; &#034; 等），含雙重跳脫（&amp;lt;）的情況。
+function decodeEntities(s){
+  return s.replace(/&#x([0-9a-fA-F]+);/g,(_,h)=>String.fromCodePoint(parseInt(h,16)))
+    .replace(/&#(\d+);/g,(_,d)=>String.fromCodePoint(parseInt(d,10)))
+    .replace(/&nbsp;/gi," ").replace(/&quot;/gi,'"').replace(/&apos;/gi,"'")
+    .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&amp;/gi,"&");
+}
+function cleanText(input,multiline){
+  let s=String(input||"");
+  for(let i=0;i<3;i++){
+    const before=s;
+    s=s.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ")
+      .replace(/<input[^>]*>/gi," ").replace(/<button[\s\S]*?<\/button>/gi," ")
+      // 跳脫過的 <br> 與其他標籤（南韓明細）：&lt;br /&gt; 轉換行、&lt;a ...&gt; 只留內文
+      .replace(/&lt;\s*br\s*\/?\s*&gt;/gi,"\n")
+      .replace(/&lt;\s*\/?\s*(?:p|div|li|tr)\b[\s\S]*?&gt;/gi,"\n")
+      .replace(/&lt;\s*\/?\s*[a-zA-Z](?:&#0*34;[\s\S]*?&#0*34;|&quot;[\s\S]*?&quot;|&#0*39;[\s\S]*?&#0*39;|&apos;[\s\S]*?&apos;|&(?!gt;)[a-zA-Z#0-9]+;|[^&])*?&gt;/g,"")
+      // 真標籤
+      .replace(/<\s*br\s*\/?\s*>/gi,"\n")
+      .replace(/<\s*\/?\s*(?:p|div|li|tr)\b[^>]*>/gi,"\n")
+      .replace(/<[^>]+>/g,"");
+    s=decodeEntities(s);
+    if(s===before) break;
+    // 解碼後若又出現標籤（雙重跳脫），下一圈再清一次
+    if(!/<\/?[a-zA-Z][^>]*>|&lt;\/?[a-zA-Z]/.test(s)) break;
   }
-  res.addEventListener('click',async function(e){
-    var pbtn=e.target.closest('.kr-print-btn');
-    if(pbtn){
-      var pbox=document.getElementById(pbtn.dataset.box);
-      var pw=window.open('','_blank');
-      if(pw){pw.document.write('<title>列印</title><p>載入案例內容中…</p>');}
-      pbtn.disabled=true;pbtn.textContent='載入中…';
-      try{
-        var j=await loadKrDetail(pbtn.dataset.id,pbox,pbtn.dataset.kind);
-        document.getElementById('print-area').innerHTML=
-          printTable(j.fields)
-          +'<p class="p-src">'+esc(j.url||pbtn.dataset.url)+'</p>';
-        if(pw&&!pw.closed){
-          pw.document.open();
-          pw.document.write('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>'+esc(clean(pbtn.dataset.ref))+'</title><style>'+PRINT_CSS+'</style></head><body>'
-            +document.getElementById('print-area').innerHTML+'</body></html>');
-          pw.document.close();pw.focus();
-          setTimeout(function(){try{pw.print();}catch(err){}},300);
-        }else{window.print();}
-      }catch(err){
-        if(pw&&!pw.closed)pw.close();
-        alert(err.message||'案例內容載入失敗，請再按一次。');
-      }
-      pbtn.disabled=false;pbtn.textContent='列印';
-      return;
-    }
-    var btn=e.target.closest('.kr-detail-btn');if(!btn)return;
-    var box=document.getElementById(btn.dataset.box);if(!box)return;
-    var drow=box.closest('tr');
-    if(!box.hidden){box.hidden=true;if(drow)drow.hidden=true;btn.textContent='看案例內容';return;}
-    box.hidden=false;if(drow)drow.hidden=false;btn.textContent='收起內容';
-    if(box.dataset.loaded)return;
-    box.textContent='載入案例內容中…';
-    try{await loadKrDetail(btn.dataset.id,box,btn.dataset.kind);}
-    catch(err){box.textContent=err.message||'後台連不上，請再按一次。';}
-  });
-  document.getElementById('searchAll').onclick=async function(){
-    var q=document.getElementById('q').value.trim(),base=w.value.trim().replace(/\/$/,'');
-    if(!q){alert('先打關鍵字或稅號');return;}
-    if(!base){alert('先在下面貼上 Worker 網址並儲存');document.getElementById('workerPanel').scrollIntoView();return;}
-    localStorage.setItem('customsWorkerUrl',base);
-    var terms=[];document.querySelectorAll('[data-term]').forEach(function(i){if(i.value.trim()&&i.value.trim()!==q)terms.push(i.dataset.term+':'+i.value.trim());});
-    var autoTerms={popcorn:{JP:'ポップコーン',KR:'팝콘',CN:'爆米花'},pasta:{JP:'パスタ',KR:'파스타',CN:'意大利面'},macaron:{JP:'マカロン',KR:'마카롱',CN:'马卡龙'}};
-    var at=autoTerms[q.toLowerCase()];if(at)Object.keys(at).forEach(function(code){if(!terms.some(function(t){return t.indexOf(code+':')===0;}))terms.push(code+':'+at[code]);});
-    res.innerHTML='<p>查詢中…（後台逐國連官方網站，約需數秒）</p>';
-    document.getElementById('workerPanel').scrollIntoView({behavior:'smooth'});
+  if(multiline) return s.split("\n").map(x=>x.replace(/[ \t ]+/g," ").trim()).filter(Boolean).join("\n").trim();
+  return s.replace(/\s+/g," ").trim();
+}
+const strip=s=>cleanText(s,false);
+async function fetchT(url,opts={},ms=20000){
+  const r=await fetch(url,{...opts,headers:{"user-agent":UA,...(opts.headers||{})},signal:AbortSignal.timeout(ms),redirect:"follow"});
+  return {r,text:await r.text()};
+}
+function cookies(r){
+  // Cloudflare Workers 的 headers.get("set-cookie") 只回其中一個 cookie（中國站漏抓防偽 token cookie 會回 HTTP 500），
+  // 必須用 getSetCookie() 拿全部；本機 Node 亦支援，舊環境才退回字串拆分。
+  const list=(typeof r.headers.getSetCookie==="function")?r.headers.getSetCookie():[r.headers.get("set-cookie")||""];
+  const jar=new Map();
+  for(const sc of list) for(const part of String(sc).split(/,(?=[^;\s]+?=)/)){
+    const kv=part.trim().split(";")[0]; const i=kv.indexOf("=");
+    if(i>0) jar.set(kv.slice(0,i),kv.slice(i+1));
+  }
+  return [...jar].map(([k,v])=>k+"="+v).join("; ");
+}
+function mergeCookies(a,b){
+  const jar=new Map();
+  for(const s of [a,b]) for(const part of String(s||"").split(";")){
+    const kv=part.trim(); const i=kv.indexOf("=");
+    if(i>0) jar.set(kv.slice(0,i),kv.slice(i+1));
+  }
+  return [...jar].map(([k,v])=>k+"="+v).join("; ");
+}
+const sleep=ms=>new Promise(res=>setTimeout(res,ms));
+
+// 南韓 CLIP 國內案例：先建 session 再 POST 清單 API；522／連線錯誤時重建 session 重試，最多 3 次
+async function searchKR(term){
+  const entry=ENTRY.KR; let lastErr;
+  for(let attempt=1;attempt<=3;attempt++){
     try{
-      var r=await fetch(base+'/?q='+encodeURIComponent(q)+(terms.length?'&terms='+encodeURIComponent(terms.join(',')):''));
-      var j=await r.json(); if(j.error) throw new Error(j.error);
-      var chips=j.results.map(function(c){var t={ok:'查到 '+(c.total??c.cases.length)+' 件',not_found:'查不到',failed:'查詢失敗',manual:'人工查'}[c.status];
-        return '<span class="badge '+(c.status==='ok'?'auto':'manual')+'" style="margin:2px">'+esc(c.code)+' '+esc(c.name)+'：'+t+'</span>';}).join(' ');
-      var flat=[],seq=0;
-      var qDigits=q.replace(/[^0-9]/g,''),isTariffQ=/^\d{4}([.\-]?\d{2}){0,3}$/.test(q);
-      function tariffTokens(f){return String(f||'').split(/[;,\s]+/).map(function(t){return t.trim().replace(/\.+$/,'');}).filter(function(t){return /\d{4}/.test(t);});}
-      // 稅號查詢時以「符合查詢前綴的那個稅號」為準（美國欄位常含多個稅號），不要拿第一個稅號排序／分組
-      function matchedOf(x){
-        if(x.matchedTariff)return x.matchedTariff;
-        var toks=tariffTokens(x.tariff);
-        if(isTariffQ){for(var i=0;i<toks.length;i++)if(toks[i].replace(/[^0-9]/g,'').indexOf(qDigits)===0)return toks[i];}
-        return toks[0]||'';
+      const first=await fetchT(entry); const ck=cookies(first.r);
+      await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/openULS0203042S.do",{headers:{cookie:ck,referer:entry}});
+      const tariff=isTariff(term);
+      const body=new URLSearchParams({pageIndex:"1",pageUnit:"200",pagePerRecord:"200",initPageIndex:"",orderColumns:"",
+        prlstClsfCaseTpcd:"01",srchYn:"Y",scrnTp:"WDTH",rrdcNo:"",sortColm:"",sortOrdr:"",atntSrchTp:"",docId:"",scrnId:"",overFiveYearYn:"",
+        reffNo:"",dtrmHsSgn:tariff?term.replace(/-/g,"."):"",stDt:"",edDt:"",
+        cmdtNm:"",cmdtDesc:"",dtrmRsnCn:"",srwr:tariff?"":term});
+      const {r,text}=await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/retrieveDmstPrlstClsfCaseLst2.do",
+        {method:"POST",headers:{cookie:ck,referer:entry,"content-type":"application/x-www-form-urlencoded; charset=UTF-8","x-requested-with":"XMLHttpRequest"},body});
+      if(!r.ok) throw new Error("CLIP HTTP "+r.status);
+      const data=JSON.parse(text);
+      if(data.error) throw new Error("CLIP 回傳錯誤："+(data.message||""));
+      let items=data?.uls_dmst?.itemList||[];
+      if(!tariff){const hit=items.filter(it=>((it.CMDT_NM||"")+" "+(it.CMDT_DESC||"")).toLowerCase().includes(term.toLowerCase()));
+        if(hit.length) items=hit;}
+      const cases=items.map(it=>({rrdcNo:String(it.RRDC_NO||""),ref:strip(it.REFF_NO_TIT||it.REFF_NO||""),tariff:strip(it.DTRM_HS_SGN_TIT||it.DTRM_HS_SGN||""),
+        title:strip(it.CMDT_NM_TIT||it.CMDT_NM||""),
+        url:"https://unipass.customs.go.kr/clip/prlstclsfsrch/retrieveDmstPrlstClsfCaseDtl.do?rrdcNo="+encodeURIComponent(it.RRDC_NO||""),
+        why:tariff?`決定稅號符合 ${term}`:`搜尋詞符合「${term}」`}));
+      return {cases,total:data?.uls_dmst?.thisTotalCount??cases.length,note:"CLIP 品目分類國內案例（官方）。韓文查詢詞命中率較高。"};
+    }catch(e){lastErr=e; if(attempt<3) await sleep(800*attempt);}
+  }
+  throw lastErr;
+}
+
+// 南韓案例內容：後台抓官方明細頁解析表格欄位，蠕蠕不用開 unipass
+function cleanDetail(html){ return cleanText(html,true); }
+async function detailKR(rrdcNo){
+  const url="https://unipass.customs.go.kr/clip/prlstclsfsrch/retrieveDmstPrlstClsfCaseDtl.do?rrdcNo="+encodeURIComponent(rrdcNo);
+  let lastErr;
+  for(let attempt=1;attempt<=3;attempt++){
+    try{
+      const first=await fetchT(ENTRY.KR); const ck=cookies(first.r);
+      await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/openULS0203042S.do",{headers:{cookie:ck,referer:ENTRY.KR}});
+      const {r,text}=await fetchT(url,{headers:{cookie:ck,referer:ENTRY.KR}});
+      if(!r.ok) throw new Error("CLIP 明細 HTTP "+r.status);
+      const fields=[];
+      for(const m of text.matchAll(/<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/gi)){
+        const label=cleanDetail(m[1]), value=cleanDetail(m[2]);
+        if(label&&value&&label!=="관련 이미지") fields.push({label,value});
       }
-      function tariffDisplay(x){
-        var m=matchedOf(x),rest=tariffTokens(x.tariff).filter(function(t){return t!==m;});
-        return m?[m].concat(rest).join('; '):(x.tariff||'未標示');
+      // 관련 이미지：官方明細 <img src="/clip/framework/filedownload/kcs4gImageDownload.do?attchFileId=...">
+      // cleanText 會把圖片洗掉，須另外抽出官方圖片網址（只收 unipass 官方網域，去重）。
+      const images=[];
+      for(const m of text.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)){
+        try{
+          const iu=new URL(decodeEntities(m[1]),"https://unipass.customs.go.kr");
+          if(iu.hostname!=="unipass.customs.go.kr") continue;
+          const id=iu.searchParams.get("attchFileId")||"";
+          if(!images.some(x=>x.url===iu.href)) images.push({id,url:iu.href});
+        }catch{}
       }
-      j.results.forEach(function(c){(c.cases||[]).forEach(function(x){
-        if(isTariffQ&&!matchedOf(x))return;
-        var o={c:c,x:x,id:'case-'+(++seq)};flat.push(o);});});
-      var html='';
-      // 排序：稅則前 6 碼（同一子目）→ 國別（固定順序）→ 完整稅號
-      // 例：1904.90-1010(KR)、1904.90.1020(US)、1904.90.90(PH)、1904.90-9000(KR)
-      // 前 6 碼同為 190490，先依國別把南韓排一起，再依完整稅號，不再交錯。
-      var countryOrder={TW:0,US:1,KR:2,UK:3,EU:4,CA:5,JP:6,CN:7,TH:8,PH:9,VN:10,IN:11,AU:12};
-      function compareCases(a,b){
-        var ta=matchedOf(a.x).replace(/[^0-9]/g,''),tb=matchedOf(b.x).replace(/[^0-9]/g,'');
-        if(!ta&&tb)return 1;
-        if(ta&&!tb)return -1;
-        var ha=ta.slice(0,6),hb=tb.slice(0,6);
-        if(ha!==hb)return ha<hb?-1:1;
-        var ca=(a.c.code in countryOrder)?countryOrder[a.c.code]:99;
-        var cb=(b.c.code in countryOrder)?countryOrder[b.c.code]:99;
-        if(ca!==cb)return ca-cb;
-        if(ta!==tb)return ta<tb?-1:1;
-        return 0;}
-      var sorted=flat.slice().sort(compareCases);
-      html+='<h4>案例總表（'+flat.length+' 件，先依稅則前 6 碼、再依國別、再依完整稅號排序）</h4><div class="table-wrap"><table class="results-table"><colgroup><col class="col-country"><col class="col-tariff"><col class="col-title"><col class="col-link"></colgroup><thead><tr><th>國家</th><th>稅則</th><th>標題預覽</th><th>官方原文連結</th></tr></thead><tbody>';
-      if(sorted.length){sorted.forEach(function(o){
-        var title=clean(o.x.title||o.x.ref||'');
-        var krid=o.c.code==='KR'?(o.x.rrdcNo||((o.x.url||'').match(/rrdcNo=(\d+)/)||[])[1]||''):'';
-        var linkCell;
-        if(o.c.code==='KR'&&krid){
-          linkCell='<button type="button" class="kr-detail-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
-            +'<button type="button" class="kr-print-btn" data-id="'+esc(krid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>';
-        }else if(o.c.code==='KR'){
-          linkCell='';
-        }else if(o.c.code==='US'&&(o.x.clipId||o.x.ref)){
-          var usid=String(o.x.ref||'').replace(/^(NY|HQ)\s+/i,'').replace(/\s+/g,'');
-          linkCell='<button type="button" class="kr-detail-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail">看案例內容</button>'
-            +'<button type="button" class="kr-print-btn" data-kind="USCLIP" data-id="'+esc(usid)+'" data-box="'+o.id+'-detail" data-ref="'+esc(o.x.ref||'')+'" data-tariff="'+esc(o.x.tariff||'')+'" data-title="'+esc(o.x.title||'')+'" data-url="'+esc(o.x.url||'')+'">列印</button>'
-            +(o.x.url?'<br><a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">CROSS ↗</a>':'');
-        }else if(o.c.code==='PH'){
-          // 菲律賓原文在關稅委員會官方清單頁連結的 PDF（Google Drive）；舊清單無逐件原文，連清單頁並標明
-          if(/drive\.google\.com/i.test(o.x.url||'')){
-            linkCell='<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">原文 PDF ↗</a>';
-          }else{
-            linkCell=(o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方清單頁 ↗</a>':'')
-              +'<br><span>官方舊清單未提供逐件原文</span>';
-          }
-        }else{
-          linkCell=o.x.url?'<a class="official" href="'+esc(o.x.url)+'" target="_blank" rel="noopener">官方原文 ↗</a>':'';
-        }
-        html+='<tr title="'+esc(title)+'"><td class="country">'+esc(o.c.name)+'</td><td class="tariff">'+esc(tariffDisplay(o.x))+'</td><td class="title-preview">'+esc(title)+'</td><td class="link-cell">'+linkCell+'</td></tr>';
-        if((o.c.code==='KR'&&krid)||o.c.code==='US'){
-          html+='<tr class="kr-detail-row" hidden><td colspan="4"><div class="kr-detail" id="'+o.id+'-detail" hidden></div></td></tr>';
-        }});}
-      else{html+='<tr><td colspan="4">查無案例（不代表沒有，請看下面各國狀態）</td></tr>';}
-      html+='</tbody></table></div><p>'+chips+'</p>';
-      j.results.filter(function(c){return c.status!=='ok';}).forEach(function(c){
-        if(c.code==='US'){
-          var usUrl='https://rulings.cbp.gov/search?term='+encodeURIComponent(c.term||q)+'&collection=ALL&commodityGrouping=ALL&sortBy=RELEVANCE&pageSize=30&page=1';
-          html+='<p>[美國] 美國擋程式查詢、需真人瀏覽器開啟（不代表沒有案例）。<br><a class="btn" href="'+esc(usUrl)+'" target="_blank" rel="noopener">開美國 CROSS 查詢（已帶關鍵字）</a></p>';
-          return;
-        }
-        html+='<p>['+esc(c.name)+'] '+esc(c.note||'')+(c.entryUrl?' <a href="'+esc(c.entryUrl)+'" target="_blank" rel="noopener">開官方入口</a>':'')+'</p>';});
-      res.innerHTML=html;
-    }catch(e){res.innerHTML='<p>後台查詢失敗：'+esc(e.message)+'。請確認 Worker 網址正確、已部署。</p>';}
-  };
-})();
-</script>
-</body>
-</html>
+      if(!fields.length) throw new Error("官方明細頁解析不到欄位");
+      return {ok:true,fields,images,url};
+    }catch(e){lastErr=e; if(attempt<3) await sleep(800*attempt);}
+  }
+  return {ok:false,fields:[],images:[],url,note:"南韓官方明細查詢失敗："+(lastErr?.message||lastErr)+"（不代表沒有案例，請再試一次）"};
+}
+// CROSS 明細網址只用裁定編號本體，去掉 NY／HQ 辦公室前綴（官方索引驗證：
+// HQ 963246 → /ruling/963246、HQ H317626 → /ruling/H317626、NY G86360 → /ruling/g86360、
+// NY N257751 → /ruling/N257751；HQ951061 連寫會顯示 not available）
+function crossId(ref){const s=String(ref||"").trim().replace(/\s+/g,"");const m=s.match(/^(NY|HQ)(.+)$/i);if(!m)return s;const office=m[1].toUpperCase(),body=m[2];return office==="NY"&&/^\d+$/.test(body)?"NY"+body:body;}
+// 部分舊 HQ 純數字裁定（如 HQ 967056）南韓 CLIP 有收錄、CROSS 卻顯示 not available
+// （HQ 951061 直達連結正常，故不改連結格式，只在 why 註明）
+function hqNote(ref){return /^HQ\s*\d+$/i.test(String(ref||"").trim())?"（若 CROSS 顯示 not available，該舊裁定未收錄於 CROSS）":"";}
+// 美國：CROSS 官方 API 需瀏覽器 reCAPTCHA token，後台直連 403（不繞過驗證）；
+// 改查南韓 CLIP「品目分類外國案例－美國」（세계HS＞품목분류 외국사례＞미국，UI-ULS-0203-013S），
+// 南韓海關官方收錄的美國 CBP 裁定，含裁定編號／決定稅號／英文標題，連結回 CROSS 明細頁。
+async function searchUSviaCLIP(term){
+  const entry="https://unipass.customs.go.kr/clip/index.do?opnurl=/prlstclsfsrch/openULS0203013S.do";
+  const tariff=isTariff(term); let lastErr;
+  for(let attempt=1;attempt<=3;attempt++){
+    try{
+      let ck="";
+      try{const first=await fetchT(entry); ck=cookies(first.r);}catch{}
+      const page=await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/openULS0203013S.do",
+        {headers:{cookie:ck,referer:entry}});
+      ck=mergeCookies(ck,cookies(page.r));
+      const body=new URLSearchParams({pageIndex:"1",pageUnit:"200",pagePerRecord:"200",orderColumns:"",
+        cntyCd:"US",baseYy:"",reffNoNm:"",prlstClsfSrno:"",enfrIttNm:"",ctgrNm:"",
+        srwr:tariff?"":term,srchYn:"Y",lngaTp:"org",scrnTp:"WDTH",sortColm:"",sortOrdr:"",
+        atntSrchTp:"",docId:"",reffNo:"",dtrmHsSgn:tariff?term.replace(/-/g,"."):"",stDt:"",edDt:""});
+      const {r,text}=await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/retrievePrlstClsfCaseLst.do",
+        {method:"POST",headers:{cookie:ck,referer:entry,"content-type":"application/x-www-form-urlencoded; charset=UTF-8","x-requested-with":"XMLHttpRequest"},body});
+      if(!r.ok) throw new Error("CLIP 外國案例 HTTP "+r.status);
+      const data=JSON.parse(text);
+      if(data.error) throw new Error("CLIP 回傳錯誤："+(data.message||""));
+      let items=data?.uls_over?.itemList||[];
+      const totalAll=data?.uls_over?.thisTotalCount??items.length;
+      // 全文搜尋會混入弱相關案例；關鍵字模式只留標題含搜尋詞者，
+      // 只在長篇原文／描述出現、標題無關者一律丟棄（標題無命中即查無，不退回原文命中）
+      if(!tariff){const t=term.toLowerCase();
+        items=items.filter(it=>(it.ORTX_RPY_CN||it.ENGL_RPY_CN||it.RPY_CN||"").toLowerCase().includes(t));}
+      // 顯示前驗證：只留南韓 CLIP 收錄英文全文者（ORTX_CMDT_DESC），無全文者不顯示
+      items=items.filter(it=>String(it.ORTX_CMDT_DESC||"").trim());
+      const seen=new Set();
+      const cases=items.slice(0,200).map(it=>{const ref=strip(it.REFF_NO_NM_ORI||it.REFF_NO_NM||"");
+        const id=crossId(ref);
+        return {ref,tariff:strip(it.DTRM_HS_SGN_CN||""),
+          title:strip(it.ORTX_RPY_CN||it.ENGL_RPY_CN||it.RPY_CN||""),
+          url:"https://rulings.cbp.gov/ruling/"+encodeURIComponent(id),
+          clipId:String(it.PRLST_CLSF_SRNO||""),verified:!!String(it.ORTX_CMDT_DESC||"").trim(),
+          why:(tariff?`決定稅號符合 ${term}`:`標題符合「${term}」`)+hqNote(ref),_id:id};})
+        .filter(c=>{if(!c.ref||seen.has(c._id))return false; seen.add(c._id); delete c._id; return true;});
+      return {cases,total:totalAll>cases.length&&items.length>=200?totalAll:cases.length,
+        note:"來源：南韓 CLIP 海外案例（美國）——南韓海關官方收錄的美國 CBP 裁定全文（CROSS 後台直查被 403 擋，部分舊案 CROSS 未收錄會顯示 not available）；按「看案例內容」看 CLIP 收錄全文。"};
+    }catch(e){lastErr=e; if(attempt<3) await sleep(800*attempt);}
+  }
+  throw lastErr;
+}
+
+// 美國案例內容：CLIP 外國案例清單 API 本身含英文裁定全文（ORTX_CMDT_DESC），
+// 以裁定編號回查清單、比對 PRLST_CLSF_SRNO，驗證案例確在南韓官方收錄中才回全文；
+// CROSS 部分舊案（如 H307706、NY834563）未收錄、連結顯示 not available，故以 CLIP 全文為準。
+async function detailUSCLIP(id){
+  const entry="https://unipass.customs.go.kr/clip/index.do?opnurl=/prlstclsfsrch/openULS0203013S.do";
+  let lastErr;
+  for(let attempt=1;attempt<=3;attempt++){
+    try{
+      let ck="";
+      try{const first=await fetchT(entry); ck=cookies(first.r);}catch{}
+      const page=await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/openULS0203013S.do",{headers:{cookie:ck,referer:entry}});
+      ck=mergeCookies(ck,cookies(page.r));
+      const body=new URLSearchParams({pageIndex:"1",pageUnit:"200",pagePerRecord:"200",orderColumns:"",
+        cntyCd:"US",baseYy:"",reffNoNm:"",prlstClsfSrno:/^\d+$/.test(id)?id:"",enfrIttNm:"",ctgrNm:"",
+        srwr:id,srchYn:"Y",lngaTp:"org",scrnTp:"WDTH",sortColm:"",sortOrdr:"",
+        atntSrchTp:"",docId:"",reffNo:"",dtrmHsSgn:"",stDt:"",edDt:""});
+      const {r,text}=await fetchT("https://unipass.customs.go.kr/clip/prlstclsfsrch/retrievePrlstClsfCaseLst.do",
+        {method:"POST",headers:{cookie:ck,referer:entry,"content-type":"application/x-www-form-urlencoded; charset=UTF-8","x-requested-with":"XMLHttpRequest"},body});
+      if(!r.ok) throw new Error("CLIP 外國案例 HTTP "+r.status);
+      const data=JSON.parse(text);
+      if(data.error) throw new Error("CLIP 回傳錯誤："+(data.message||""));
+      const items=data?.uls_over?.itemList||[];
+      const norm=x=>String(x||"").replace(/\s+/g,"").toUpperCase();
+      const it=items.find(x=>String(x.PRLST_CLSF_SRNO||"")===id||norm(x.REFF_NO_NM)===norm(id)||norm(crossId(x.REFF_NO_NM_ORI||""))===norm(id));
+      if(!it) return {ok:false,fields:[],url:"",note:"南韓 CLIP 查不到此美國案例（未驗證，不顯示）"};
+      const ref=strip(it.REFF_NO_NM_ORI||it.REFF_NO_NM||"");
+      const full=cleanText(it.ORTX_CMDT_DESC||"",true);
+      if(!full) return {ok:false,fields:[],url:"https://rulings.cbp.gov/ruling/"+encodeURIComponent(crossId(ref)),
+        note:"南韓 CLIP 有此案例紀錄但無全文（未驗證全文，請開 CROSS 查）"};
+      const dt=String(it.ENFR_DT||""); const date=/^\d{8}$/.test(dt)?dt.slice(0,4)+"-"+dt.slice(4,6)+"-"+dt.slice(6,8):dt;
+      const fields=[{label:"裁定編號",value:ref},{label:"決定稅號",value:strip(it.DTRM_HS_SGN_CN||"")},
+        {label:"施行日期",value:date},{label:"標題",value:strip(it.ORTX_RPY_CN||it.ENGL_RPY_CN||"")},
+        {label:"驗證狀態",value:"南韓 CLIP 官方收錄全文（CROSS 部分舊案未收錄）"},
+        {label:"裁定全文",value:full}].filter(f=>f.value);
+      return {ok:true,fields,url:"https://rulings.cbp.gov/ruling/"+encodeURIComponent(crossId(ref))};
+    }catch(e){lastErr=e; if(attempt<3) await sleep(800*attempt);}
+  }
+  return {ok:false,fields:[],url:"",note:"南韓 CLIP 美國案例查詢失敗："+(lastErr?.message||lastErr)+"（不代表沒有案例，請再試一次）"};
+}
+async function searchUS(term){
+  try{
+    const {r,text}=await fetchT("https://rulings.cbp.gov/api/search?term="+encodeURIComponent(term),{headers:{accept:"application/json"}});
+    if(!r.ok) throw new Error("CROSS HTTP "+r.status);
+    let data; try{data=JSON.parse(text);}catch{throw new Error("CROSS 回傳非 JSON");}
+    const rows=Array.isArray(data)?data:(data.results||data.rulings||data.items||[]);
+    const cases=rows.slice(0,200).map(x=>{const ref=String(x.rulingNumber||x.ruling_number||x.number||x.id||"");
+      const tariffs=x.tariffs||x.tariffNumber||x.tariff||x.hts||"";
+      return {ref,tariff:Array.isArray(tariffs)?tariffs.join(", "):String(tariffs),
+        title:strip(x.subject||x.title||x.description||""),
+        url:"https://rulings.cbp.gov/ruling/"+encodeURIComponent(crossId(ref)),
+        why:`CROSS 全文符合「${term}」`};}).filter(c=>c.ref);
+    if(cases.length) return {cases,total:rows.length,note:"CBP CROSS 官方裁定庫。"};
+    throw new Error("CROSS 無結果");
+  }catch(e){
+    // CROSS 後台被擋時，改查南韓 CLIP 海外案例（美國）
+    return searchUSviaCLIP(term);
+  }
+}
+// 英國 HMRC ATaR
+async function searchUK(term){
+  const {r,text}=await fetchT(ENTRY.UK+"?query="+encodeURIComponent(term));
+  if(!r.ok) throw new Error("ATaR HTTP "+r.status);
+  const total=Number((text.match(/([\d,]+) results?/)||[])[1]?.replace(/,/g,"")||0);
+  const cases=[];
+  for(const block of text.split(/Ruling reference\s+/).slice(1)){
+    const ref=(block.match(/^(\d+)/)||[])[1]; if(!ref) continue;
+    const desc=strip((block.match(/Description\s*<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/)||[])[1]||"");
+    const tariff=(block.match(/trade-tariff\.service\.gov\.uk\/search\?q=(\d+)/)||[])[1]||"";
+    cases.push({ref,tariff,title:desc.slice(0,160),
+      url:"https://www.tax.service.gov.uk/search-for-advance-tariff-rulings/ruling/"+ref,
+      why:`ATaR 查詢符合「${term}」`});
+    if(cases.length>=200)break;
+  }
+  return {cases,total:total||cases.length,note:"HMRC ATaR 官方預先稅則裁定。"};
+}
+// 歐盟 EBTI：先開 consultation 建 session，再查 ebti_list.jsp（descript 關鍵字／nomenc 稅號）
+async function searchEU(term){
+  const base="https://ec.europa.eu/taxation_customs/dds2/ebti/";
+  const first=await fetchT(base+"ebti_consultation.jsp?Lang=en"); const ck=cookies(first.r);
+  const tariff=isTariff(term);
+  const p=new URLSearchParams({Lang:"en",refcountry:"",reference:"",valstartdate:"",valstartdateto:"",valenddate:"",valenddateto:"",
+    suppldate:"",includeinvalid:"false",nomenc:tariff?term.replace(/[.\-]/g,""):"",nomencto:"",
+    keywordsearch:"",specialkeyword:"",keywordmatchrule:"true",excludekeywordsearch:"",excludespecialkeyword:"",
+    descript:tariff?"":term,offset:"1",viewVal:"",allRecords:"0",orderby:""});
+  const {r,text}=await fetchT(base+"ebti_list.jsp?"+p,{headers:{cookie:ck,referer:base+"ebti_consultation.jsp?Lang=en"}},30000);
+  if(!r.ok) throw new Error("EBTI HTTP "+r.status);
+  const total=Number((text.match(/([\d,]+)\s*(?:&nbsp;|\s)*results match/)||[])[1]?.replace(/,/g,"")||0);
+  const plain=strip(text);
+  const cases=[]; const seen=new Set();
+  for(const m of plain.matchAll(/\b([A-Z]{2}BTI[A-Z0-9][A-Z0-9\-\/]*)\s+(\d{8,10})\*+/g)){
+    if(seen.has(m[1])) continue; seen.add(m[1]);
+    cases.push({ref:m[1],tariff:m[2],title:"（產品描述見官方明細）",
+      url:base+"ebti_details.jsp?Lang=en&showHeader=false&reference="+encodeURIComponent(m[1]),
+      why:tariff?`稅號符合 ${term}`:`產品描述符合「${term}」`});
+    if(cases.length>=200)break;
+  }
+  if(!cases.length){
+    if(total===0||/0\s*(?:&nbsp;|\s)*results|no results/i.test(text))
+      return {cases:[],total:0,note:"EBTI consultation（官方）查無符合案例。"};
+    throw new Error("EBTI 結果頁未解析到 BTI 編號（官方站可能改版，請開官方入口人工查）");
+  }
+  // 補前 3 件官方明細的產品描述（失敗不影響清單）
+  await Promise.all(cases.slice(0,3).map(async c=>{
+    try{const d=await fetchT(c.url,{headers:{cookie:ck}},15000);
+      const desc=strip(d.text).match(/Description of goods\s+(.+?)(?:Classification justification|Keywords|Language|$)/);
+      if(desc) c.title=desc[1].slice(0,160);}catch{}
+  }));
+  return {cases,total:total||cases.length,note:"EU BTI consultation（官方），明細連結含 showHeader=false。"};
+}
+// 日本事前教示：POST 官方查詢表單 /searchsv/Result（關鍵字全項目／稅號前方一致）
+async function searchJP(term){
+  const tariff=isTariff(term); const digits=term.replace(/\D/g,"");
+  const b=new URLSearchParams();
+  const set=(k,v)=>b.set(k,v);
+  set("$Search_Radio_Target$",tariff?"30":"0");
+  set("$Search_Text_Item_All$",tariff?"":term);
+  for(const k of["$Search_Combo_Refine_All$","$Search_Combo_Refine_Name$","$Search_Combo_Refine_Discription$","$Search_Combo_Refine_Dt$","$Search_Combo_Refine_SortOpt$"])set(k,"0");
+  for(const k of["$Search_Text_Item_Name$","$Search_Text_Item_Discription$","$Search_Text_Item_EntnoF$","$Search_Text_Item_EntnoT$","$Search_Text_Item_Dt$","$Search_Internal_EntnoF$","$Search_Internal_EntnoT$","$Search_Internal_Dt$","$Search_Internal_Dt_End$","$Search_Err_Msg$"])set(k,"");
+  set("$Search_Text_Item_CstnoF$",tariff?digits:"");set("$Search_Text_Item_CstnoT$","");
+  set("$Search_Internal_CstnoF$",tariff?digits.padEnd(9,"0"):"");
+  set("$Search_Internal_CstnoT$",tariff?digits.padEnd(9,"9"):"");
+  set("$Search_Text_Item_SortVal$","10");set("$Search_Select_Item_Viewcnt$","100");
+  set("$Search_StartRange$","1");set("$Search_EndRange$","100");
+  ["$Search_Radio_Target$","$Search_Text_Item_All$","$Search_Combo_Refine_All$","$Search_Text_Item_Name$","$Search_Combo_Refine_Name$","$Search_Text_Item_Discription$","$Search_Combo_Refine_Discription$","$Search_Text_Item_CstnoF$","$Search_Text_Item_CstnoT$","$Search_Text_Item_EntnoF$","$Search_Text_Item_EntnoT$","$Search_Text_Item_Dt$","$Search_Combo_Refine_Dt$","$Search_Text_Item_SortVal$","$Search_Combo_Refine_SortOpt$","$Search_Select_Item_Viewcnt$","$Search_Internal_CstnoF$","$Search_Internal_CstnoT$","$Search_Internal_EntnoF$","$Search_Internal_EntnoT$","$Search_Internal_Dt$","$Search_Internal_Dt_End$","$Search_StartRange$","$Search_EndRange$","$Search_Err_Msg$"]
+    .forEach((k,i)=>set(k+"_Index",String(i+1)));
+  const {r,text}=await fetchT("https://www.customs.go.jp/searchsv/Result",
+    {method:"POST",headers:{referer:ENTRY.JP,"content-type":"application/x-www-form-urlencoded"},body:b},30000);
+  if(!r.ok) throw new Error("事前教示 HTTP "+r.status);
+  if(/システムエラー/.test(text)) throw new Error("日本事前教示系統錯誤（查詢詞格式可能不符）");
+  const total=Number((text.match(/検索結果：\s*([\d,]+)\s*件/)||[])[1]?.replace(/,/g,"")||0);
+  const cases=[];
+  for(const row of text.split(/<tr[^>]*>/i).slice(1)){
+    const link=row.match(/href="(https:\/\/www\.customs\.go\.jp\/tetsuzuki_search\/[^"]+)"[^>]*>\s*([\d.\-]+)\s*<\/a>/);
+    if(!link) continue;
+    const cells=[...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>strip(m[1]));
+    const ref=cells.find(c=>/^\d{9}$/.test(c))||"";
+    cases.push({ref,tariff:link[2],title:(cells[1]||cells[0]||"").slice(0,160),url:link[1],
+      why:tariff?`稅番符合 ${term}`:`全項目符合「${term}」（日文查詢詞命中率較高）`});
+    if(cases.length>=100)break;
+  }
+  return {cases,total:total||cases.length,note:"日本稅關事前教示回答事例（官方）。日文查詢詞命中率較高。"};
+}
+// 菲律賓 Tariff Commission：官方站搜尋找裁定清單頁，再逐列解析裁定表（編號／品名／稅號）。
+// 較新的清單頁編號本身就是裁定原文（Google Drive PDF）連結，直接連原文；
+// 較舊的清單頁（如 2011）編號無連結、官方未提供逐件原文，只能連清單頁並在 why 註明。
+// 逐列解析可避免舊版全文 regex 把空列編號（如 11-157 空列）誤配到下一列品名（11-158）。
+async function searchPH(term){
+  const tariff=isTariff(term);
+  const s=await fetchT("https://tariffcommission.gov.ph/wp-json/wp/v2/search?per_page=10&search="+encodeURIComponent(term));
+  if(!s.r.ok) throw new Error("Tariff Commission HTTP "+s.r.status);
+  let pages=[]; try{pages=JSON.parse(s.text);}catch{throw new Error("Tariff Commission 回傳非 JSON");}
+  pages=pages.filter(p=>/classification rulings/i.test(p.title||"")).slice(0,3);
+  const cases=[]; const seen=new Set();
+  for(const p of pages){
+    const page=await fetchT(p.url); if(!page.r.ok) continue;
+    for(const rowHtml of page.text.split(/<tr[^>]*>/i).slice(1)){
+      const cells=[...rowHtml.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(m=>m[1]);
+      if(cells.length<3) continue;
+      const ref=strip(cells[0]);
+      if(!/^\d{2}-\d{3,4}$/.test(ref)||seen.has(ref)) continue;
+      const href=(cells[0].match(/href="([^"]+)"/i)||[])[1]||"";
+      const texts=cells.map(c=>strip(c));
+      const tariffCell=texts.find(t=>/^\d{4}\.\d{2}\.\d{2}$/.test(t))||"";
+      if(!tariffCell) continue;
+      const title=texts.filter(t=>t&&t!==ref&&t!==tariffCell&&!/^\d{1,2}\s+\w+\s+\d{4}$/.test(t)&&!/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(t)&&!/^[\d.]+%$/.test(t)&&!/^(ATIGA|ACFTA|AJCEP|AKFTA|AANZFTA|AHKFTA|RCEP)\b/i.test(t))
+        .sort((a,b)=>b.length-a.length)[0]||"";
+      if(!title) continue;
+      const hit=tariff?tariffDigits(tariffCell).startsWith(tariffDigits(term)):(title+" "+tariffCell).toLowerCase().includes(term.toLowerCase());
+      if(!hit) continue; seen.add(ref);
+      cases.push({ref,tariff:tariffCell,title:title.slice(0,160),
+        url:href||p.url,
+        why:(tariff?`稅號符合 ${term}`:`品名符合「${term}」`)+(href?"":"（官方舊清單未提供逐件原文，連結為清單頁）")});
+      if(cases.length>=200)break;
+    }
+    if(cases.length>=200)break;
+  }
+  return {cases,total:cases.length,note:"菲律賓 Tariff Commission 分類裁定（官方）。較新裁定連結直達原文 PDF；較舊清單官方未提供逐件原文，連結為清單頁。"};
+}
+// 澳洲 ABF 先例清單：官方 PDF（344 件、2022-01-11 版）擷取資料內嵌，逐筆連回官方 PDF
+const AU_DATA=[["21064400","0210.99.00","The goods, which are the subject of this precedent, are fresh, chilled or frozen chicken, either whole or In pieces, to which salt is added."],["19570200","0402.29.00","This precedent covers white milk crumb, being dried sweetened condensed milk used as a substitute for milk powder in the manufacture of choc"],["21065100","0402.99.00","The good, which is the subject of this precedent, is sweetened condensed milk. This product is milk with added sugar that has been thickened"],["21623600","0406.10.00","The good, subject of this precedent is mozzarella cheese (other than grated or powdered mozzarella) whether or not frozen. This precedent pr"],["21065200","0406.90.10","The good, which are the subject of this precedent, are camembert pieces coated in bread crumbs (crumbed), or battered, whether or not precoo"],["19570500","0511.99.90","The good, which is the subject of this precedent, is powdered beef plasma. Aseptic blood is split between the plasma and red cell fractions."],["19570400","0511.99.90","The goods, which are the subject of this precedent, are dog chews, sometimes called raw hide chews, made from animal skin or hide (usually b"],["21103700","0604.20.00","This precedent covers articles made from, or incorporating, fresh foliage, fresh branches and other fresh parts of plants other than flowers"],["21103600","0604.90.00","This precedent covers articles made from, or incorporating, dried foliage, dried branches and other dried parts of plants other than flowers"],["19873500","0711.20.00","Olives shipped in brine, being either whole olives, whole and pitted olives or sliced olives."],["20350800","0714.30.10","The goods, which are the subject of this precedent, are yams (Dioscorea spp.), frozen."],["20351100","0714.30.90","The goods, which are the subject of this precedent, are fresh, chilled or dried yams (Dioscorea spp.)."],["21103800","0810.90.00","Fresh whole passionfruit (Passiflora edulis)."],["19570800","0902.30.00","The goods, which are the subject of this precedent, are tea bags containing black tea (Camellia spp.) in leaf form."],["20351200","1008.60.00","Triticale grain being a hybrid of wheat and rye."],["20351300","1202.42.00","The goods, which are the subject of this precedent, are peanuts, or groundnuts, that have been shelled and have had the skins removed. These"],["21429400","1517.90.00","The goods, which are the subject of this precedent, are edible animal or vegetable oils or fats with additional flavouring or that are infus"],["20163200","1517.90.00","Microencapsulated animal oils, being powders made by encapsulating droplets of edible oils in an edible coating, such as gelatine. The resul"],["19571500","1602.31.00","Turkey pies, pasties or similar goods Ex which include turkey as the primary 16 meat ingredient and where there is 20% or more by weight of "],["19571600","1602.32.00","Chicken pies, pasties or similar goods Ex which includes poultry of the species 16 Gallus domesticus as the primary meat ingredient and wher"],["19571700","1602.39.00","Ducks pies, pasties or similar goods Ex which include ducks of Heading 0105 as 16 the primary meat ingredient and where there is 20% or more"],["19571800","1602.49.00","Pork or hams pies, pasties or similar Ex goods which include swine meat and/or 16 meat offal as the primary meat ingredient and where there "],["19571900","1602.50.00","Steak pies, pasties or similar goods which include bovine meat and/or meat offal (e.g. steak & kidney) as the primary meat ingredient and wh"],["19572000","1604.20.00","Fish fillets or pieces (including the shapes known as ‘fish fingers’ or ‘fish nuggets’) coated with batter or breadcrumbs, whether or not al"],["21430000","1702.90.10","The good, which is the subject of this precedent, is high test molasses. It is made from partially inverted, clarified (high test molasses),"],["19572100","1806.20.00","Chocolate milk crumb or Coco milk I crumb in containers or immediate h packings, of a content exceeding 2kg. This product is made by adding "],["19572200","1806.32.00","Food preparations, in unfilled blocks, T slabs or bars of 2kg or less, made a primarily from protein concentrates, I whey and/or isolated so"],["19572300","1806.90.00","Food preparations made primarily from protein concentrates, whey and/or isolated soy (singularly or in combination) WHICH CONTAIN COCOA IN A"],["20399600","1806.90.00","Chocolate eggs containing a toy inside the egg. These eggs are hollow and the toy is normally within a plastic capsule inside the egg. The t"],["19673100","1901.90.00","Flavoured and sweetened whipped cream, whether or not presented in an aerosol can. Note: this only covers goods that do not contain cocoa or"],["21748800","1901.90.00","This precedent replaces 20501000, which was created 02/07/2012 and which was keyed by error to 1901.10.00. The classification was correct in"],["19618100","1905.90.00","Pre-baked bread, being bread almost completely cooked but requiring a further few minutes baking before consumption."],["19572400","1905.90.00","Savoury pappadums (or pappadams), being lentil crackers with added flavourings. TOBACCO SUBSTITUTES; PRODUCTS, WHETHER OR N WITHOUT COMBUSTI"],["19672600","2002.10.00","Goods of this precedent may be labelled ‘pizza sauce’ but consist solely of crushed tomatoes and salt or crushed tomatoes, salt and basil. T"],["19672200","2002.10.00","Tomato products, being whole tomatoes or tomatoes in pieces, with or without salt, citric acid and/or an incidental quantity of basil, orega"],["19672500","2002.90.00","Mashed tomatoes in a bottle, being tomato puree with or without salt, citric acid and/or an incidental quantity of basil, oregano or the lik"],["19572600","2005.51.00","Canned baked beans (in tomato sauce)."],["19873600","2005.70.00","Olives in brine, being either whole olives, whole and pitted olives or sliced olives."],["19703100","2005.80.00","The goods, which are the subject of this precedent, are canned baby sweet corn, being cobs of the Zea mays var. saccharata variety of maize."],["19703200","2008.11.00","Peanut paste, also known as peanut Pe butter, being a paste made by grinding oi roasted peanuts (ground-nuts). Good bu remain here whether o"],["19703300","2008.19.00","Tahini, being sesame seed paste. Ta an pr al pr"],["19841600","2008.19.00","“Coconut jelly” being either “nata de coco”, a food product produced by the bacterial fermentation of coconut water and carrageenan, or simi"],["19871900","2008.19.00","Coconut (Coconute) Jelly Flesh being boiled coconut pulp, sweetened with sugar. The processing of the pulp results in a hard jelly substance"],["19673200","2008.20.00","Dried pineapple that is prepared by blanching, osmotic dehydration in a sugar syrup, followed by air dehydration."],["20110200","2008.99.00","Canned or bottled, uncooked, pasteurised, single-fruit purees, other than those of subheadings 2008.20.00 to 2008.80.00."],["19703400","2008.99.00","The goods, which are the subject of this precedent, are canned baby corn, being cobs of varieties of maize other than Zea mays var. sacchara"],["19670500","2008.99.00","The good is salty plum, which is salted dried mume fruit, with added sweeteners, and often colouring and flavouring. Mume fruit is often kno"],["19703500","2009.90.00","Reconstituted fruit juice where water is added to fruit juice concentrates in either a similar or lesser proportion than would be found in t"],["19572700","2106.10.10","Food preparations made primarily from protein concentrates, whey and/or isolated soy (singularly or in combination). Note that this preceden"],["22834800","2106.90.99","Powdered multi-vitamin and mineral drink concentrate comprising vitamins, minerals, fructose, glucose, citric acid and potassium bicarbonate"],["22834900","2202.10.90","Flavoured water packaged in individual- serve plastic packs designed to be frozen and eaten as a popsicle."],["20527200","2206.00.92","This precedent covers:  Cider with added colouring; and  Perry with added colouring This precedent applies to these goods regardless of th"],["20527300","2206.00.92","This precedent covers:  Cider with added flavouring; and  Perry with added flavouring. This precedent applies regardless of the flavour im"],["20527100","2208.90.90","This precedent covers soju, shochu and awamori. Soju is a traditional Korean alcoholic beverage. Shochu is a similar beverage from Japan. Aw"],["20426100","2501.00.00","Salt, agglomerated under pressure into Salt blocks, consisting of sodium chloride (at 2 least 95%) with small quantities of added trace-elem"],["20351400","2528.00.00","Colemanite being the ore of calcium borate used to replace boric acid in the manufacture of glass fibres."],["19572900","2530.90.00","This precedent clarifies the meaning of levigated as used in Note 1 to Chapter 25 and has application throughout"],["20501200","2812.90.00","Sulfur Hexafluoride (SF6) is an inorganic gas, generally transported as a liquefied compressed gas. CAS number 2551-62-4 UN number 1080 Syno"],["19573000","2835.26.00","Synthetic bone ash that is tricalcium A phosphate (Ca3(PO4)2) in a form which p complies with Note 1(a) to Chapter 28. o ( e"],["19573100","2908.99.00","2,4,6-Trinitrophenol (picric acid). I"],["19573200","2921.11.00","Distilled oleyldimethylamine, being a A surfactant. e f"],["19573300","2924.19.00","Dimethylol urea is aqueous solution, T WITHOUT added perfume, whether or t not containing formaldehyde resulting from dissociation of the pr"],["19573600","3005.90.90","Temporary artificial skin, being microporous foam sheeting packaged in sealed sterile polyethylene foil envelopes. In this state the goods a"],["19573900","3304.99.00","Vitadye lotion, being a product that is used by sufferers of vitiligo. Vitiligo is condition in which completely white patches develop in th"],["19573700","3304.99.00","Cosmetics put up in sets for use by young children. The sets the subject of this opinion contain real cosmetics. They may also contain other"],["19573800","3304.99.00","Lip balms for care of the skin or providing colour or gloss. Care of the skin includes moisturising, providing sun protection or soothing ch"],["19574100","3304.99.00","Injectable intracutaneous gels for wrinkle elimination and lip enhancement (including those containing hyaluronic acid)."],["19574000","3304.99.00","A cosmetic make up kit comprising assorted lipsticks, eye shadow of various colours, blush, applicator brush and applicator foam stick and p"],["19574200","3305.10.00","Medicated hair shampoos, being shampoos having a therapeutic capability."],["19671300","3305.90.00","Hair dye being colour creme to be used by professional colourists (hairdresser) and packaged in tubes, or other packings, of a size suitable"],["19574300","3307.90.00","Dog and cat repellent put up in the form of small buds, for attachment to garden trees and shrubs to prevent fouling. The active ingredients"],["20500900","3506.10.00","Thread locker, being single component, anaerobic adhesive fluids designed for use with threaded fasteners (screws, bolts, etc) or other thre"],["21820600","3808.61.90","This precedent provides clarification regarding the classification of chemically impregnated collars for dogs. The product includes the chem"],["19576100","3809.91.00","Hansa flame retardant for textiles. Id ki"],["19575700","3809.91.00","Mixtures of addition compounds of low A molecular weight presenting various sp degrees of methylolisation, sometimes containing free formald"],["19575800","3809.91.00","Dimethylol urea in aqueous solution, A pr WITH ADDED PERFUME, whether or not specifie containing formaldehyde resulting from requ dissociati"],["19576200","3809.91.00","Fabric relaxant in a pressurised spray can, for spraying on clothing or fabric to remove creases or wrinkles. Chemical constituents are as f"],["19575900","3809.91.00","Mixtures of two diazonium salts diluted to standard strength by the addition of sodium sulphate and sodium chloride, and producing, with a c"],["19576000","3809.91.00","Trimethylol melamine in aqueous solution, WITH ADDED PERFUME, whether or not containing formaldehyde resulting from dissociation of the prod"],["22834700","3822.90.00","Certified Reference Material (CRM) consisting of, or produced from, any of the following: human blood; animal blood; antisera and other bloo"],["19576300","3917.10.00","Sausage casings of hardened protein or of cellulosic materials. They are used as casing for fresh frying sausages, frankfurters, devon sausa"],["19873700","3923.90.00","Plastic tubular containers with one end threaded and secured with a screw type cap and the other end left open. The outer surface of the pla"],["19670800","3923.90.00","Plastic hangers being solely or principally for use in the in-store conveyance and packaging of garments and garment accessories. Indication"],["19928500","3924.90.00","Plastic drinking bottles of the types W usually called ”sports bottles” and are g designed specifically for repetitive s filling and re-use "],["19670900","3925.20.00","Pet doors, commonly known as cat or dog flaps, being a plastic fitting with a hinged flap, designed to be fitted onto house doors to enable "],["19576400","3926.20.29","Babies’ pilchers of plastic material. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture seeping from the "],["19671000","3926.40.00","Animal figurines made from poly resin designed for display, e.g. Beatrix Potter style figures."],["19576500","3926.90.90","Throw over style PVC dust covers for computer terminals. The covers, which are designed to be placed over ADP terminals when not in use, hel"],["19671100","3926.90.90","Inflatable plastic mattresses, cushions E or pillows. a"],["19671200","3926.90.90","Plastic belt buckles. C a"],["19875700","4011.10.00","New pneumatic tyres for use on four- W wheel drive vehicles. A p C 4 o TRAVEL GOODS, HANDBAGS AND SIMILAR CONTAINE GUT) s"],["19576600","4202.19.00","Steel suitcase T s i g t N C g"],["19726900","4202.31.10","Leather document holder, also known as a travel wallet, being a small, book- like folding case for carrying papers, passport, airline ticket"],["19726800","4202.92.90","Backpacks with novelty shapes, for example animal head shaped bags, or with decorative illustrations or representations of cartoon, film, te"],["19727000","4202.99.00","Plastic case designed for storing an archery bow or bows and related equipment. These cases are specially shaped or fitted to house the cont"],["19576700","4203.21.90","Sporting gloves of leather or composition leather, including boxing gloves and cricket gloves. TRAVEL GOODS, HANDBAGS AND SIMILAR CONTAINE G"],["19576800","4303.10.00","Leather jackets – fur lined, whether of not also having a non-fur zip out removable lining covering the fur lining. MANUFACTURES OF STRAW, O"],["19576900","4412.31.00","The purpose of this precedent is to clarify whether the term “consisting solely of sheets of wood (other than bamboo)” in subheading 4412.3 "],["21757800","4412.33.00","The purpose of this precedent is to clarify whether the term “consisting solely of sheets of wood (other than bamboo)” in subheading 4412.3 "],["21757900","4412.34.00","The purpose of this precedent is to clarify whether the term “consisting solely of sheets of wood (other than bamboo)” in subheading 4412.3 "],["19577300","4412.39.00","The purpose of this precedent is to clarify whether the term “consisting solely of sheets of wood (other than bamboo)” in subheading 4412.3 "],["19659800","4819.50.00","Padded envelopes with an interior lining of protective artificial plastic, used to send articles through the mail. PAPER OR PAPERBOARD; PAPE"],["19659900","4909.00.00","Musical greeting cards being greeting cards incorporating a microchip, which play a tune when opened."],["19577500","5907.00.00","Guidance for the classification of fabric with a coating, covering or impregnation that causes a shine. This also relates to 5903 where plas"],["19577600","6103.41.00","Belted knitted or crocheted trousers and shorts designed for males (men or boys) being trousers or shorts of wool or fine animal hair incorp"],["19577700","6103.42.00","Belted trousers and shorts designed for males (men or boys) being cotton trousers or shorts incorporating or presented with a belt of any ma"],["19577800","6103.43.00","Belted knitted or crocheted trousers and shorts designed for males (men or boys) being trousers or shorts of synthetic fibres, incorporating"],["19577900","6103.49.00","Belted knitted or crocheted trousers and shorts designed for males (men or boys) being trousers or shorts of fibres other than those covered"],["19578000","6104.61.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being trousers or shorts of wool or fine animal hair inc"],["19578100","6104.62.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being cotton trousers or shorts incorporating or present"],["19578200","6104.63.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being trousers or shorts of synthetic fibres incorporati"],["19578300","6104.69.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being trousers or shorts of fibres other than those cove"],["19578400","6105.10.00","Shirt and tie set packed for retail sale – with the shirt being a man or boy’s cotton shirt, knitted or crocheted."],["19578500","6105.20.00","Shirt and tie set packed for retail sale – with the shirt being a man or boy’s shirt of man-made fibres, knitted or crocheted."],["19578600","6105.90.00","Shirt and tie set packed for retail sale – with the shirt being a man or boy’s shirt of other textile materials, knitted or crocheted."],["19578700","6106.10.00","Shirt and tie set packed for retail sale – with the shirt being a woman or girl’s cotton shirt, knitted or crocheted."],["19578800","6106.20.00","Shirt and tie set packed for retail sale – with the shirt being a woman or girl’s shirt of man-made fibres, knitted or crocheted."],["19579000","6106.90.00","Shirt and tie set packed for retail sale – with the shirt being a woman or girl’s shirt of other textile materials, knitted or crocheted."],["19579100","6109.10.00","Cotton T-shirt and cap set. No other garments included."],["19579200","6111.20.90","Babies’ knitted, unlined pilchers of Pi cotton. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture seeping"],["19579300","6111.30.90","Babies’ knitted, unlined pilchers of synthetic fibres. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture "],["19579400","6111.90.90","Babies’ knitted, unlined pilchers of Pi wool. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture seeping f"],["19579500","6112.41.00","Child’s unisex nylon swimsuit fitted with pockets designed to hold flotation cylinders. The cylinders, which can be progressively removed, p"],["20100800","6115.10.10","This precedent gives guidance on what forms of compression hosiery the Department of Immigration and Border Protection (DIBP) will accept as"],["19589700","6203.41.00","Belted trousers and shorts designed for males (men or boys) being trousers or shorts of wool or fine animal hair incorporating or presented "],["19589800","6203.42.00","Belted trousers and shorts designed for males (men or boys) being cotton trousers or shorts incorporating or presented with a belt of any ma"],["19589900","6203.43.00","Belted trousers and shorts designed for males (men or boys) being trousers or shorts of synthetic fibres, incorporating or presented with a "],["19590000","6203.49.00","Belted trousers and shorts designed for males (men or boys) being trousers or shorts of fibres other than those covered by the previous subh"],["19590100","6204.61.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being trousers or shorts of wool or fine animal hair inc"],["19590500","6204.62.00","Woven track suit pants of cotton, imported without tops."],["19590200","6204.62.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being cotton trousers or shorts incorporating or present"],["19590300","6204.63.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being trousers or shorts of synthetic fibres, incorporat"],["19590600","6204.63.00","Woven track suit pants of nylon or other synthetic fibres, imported without tops."],["19590400","6204.69.00","Belted trousers and shorts designed for females (women or girls) or for unisex use, being trousers or shorts of fibres other than those cove"],["19590700","6205.20.00","Shirt and tie set packed for retail sale – man or boy’s cotton shirt."],["19590800","6205.30.00","Shirt and tie set packed for retail sale – man or boy’s shirt of man-made fibres."],["19590900","6205.90.00","Shirt and tie set packed for retail sale – man or boy’s shirt of other textile materials."],["19591000","6206.10.00","Shirt and tie set packed for retail sale – woman or girl’s shirt of silk or silk waste."],["19591100","6206.20.00","Shirt and tie set packed for retail sale – woman or girl’s shirt of wool or fine animal hair."],["19591200","6206.30.00","Shirt and tie set packed for retail sale – woman or girl’s cotton shirt."],["19591300","6206.40.00","Shirt and tie set packed for retail sale – woman or girl’s shirt of man-made fibres."],["19591500","6206.90.00","Shirt and tie set packed for retail sale – woman or girl’s shirt of textile materials not covered by the previous subheadings of 6206."],["19657500","6208.91.00","Bath wraps being a rectangular shaped unisex garment made of woven cotton material. Also known as “shave wraps” or “sauna wraps”. The goods "],["19657600","6208.92.00","Elasticised pants containing less then 20% of elastomeric fibres with the predominant other fibre being mand- made, e.g. pants made of a fab"],["19591600","6209.20.90","Babies’ woven, unlined pilchers of cotton. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture seeping from"],["19591700","6209.30.90","Babies’ woven, unlined pilchers of synthetic fibres. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture se"],["19591800","6209.90.90","Babies’ woven, unlined pilchers of wool. Pilchers are worn over the babies’ nappy. Their main function is to prevent moisture seeping from t"],["20472000","6211.42.00","Cotton saris. Saris are rectangular pieces of woven fabric, approximately 4.5 to 5.5.m in length and 122 centimetres wide, designed to be wo"],["19591900","6211.42.00","Apron made of plastic-coated woven cotton fabric."],["20472100","6211.43.00","Saris of fabrics woven from man-made fibres. Saris are rectangular pieces of woven fabric, approximately 4.5 to 5.5.m in length and 122 cent"],["20472200","6211.49.00","Saris of fabrics woven from textile materials other than cotton or man- made fibres. Saris are rectangular pieces of woven fabric, approxima"],["19775500","6302.10.00","Clarification of the term “bed linen” as used in 6302."],["19775600","6302.21.00","Clarification of the term “bed linen” as used in 6302. It pi ar 63 an pi"],["19841400","6306.22.00","Clarification of the TCO 9610475 in El regard to self-erecting, flexible rib frame tents. Se ex ph Th of th he Th or bo po In er fi No On Te"],["20906200","6307.90.29","The goods of this precedent, are baby wraps consisting of a square piece of knitted cotton fabric, with a triangle of the same fabric sewn i"],["20906300","6307.90.29","This precedent includes baby carriers that are sometimes called wraps. They are made of textile fabric, often shaped, and usually do not hav"],["20906100","6307.90.99","The goods of this precedent are textile baby carriers, pouches and slings. This precedent applies to goods made of woven textile. The goods "],["20347300","6309","6309 covers worn clothing and worn textile articles as well as rags. Chapter 63 Note 3 puts limitations on what is covered by the heading. T"],["22528600","6402.99.90","The goods, which are the subject of this precedent, are shoes made of moulded plastic that do not completely cover the feet or ankles either"],["20176300","6406.10.90","Footwear uppers. He go 64 AT 64 64 64 Up cl It up ma TC Cl cl ou In re fo fo of th th so PRODUCTS; GLASS AND GLASSWARE"],["21104000","6802.21.00","This precedent looks at how The Department of Immigration and Border Protection will treat the identification of travertine. ‘Travertine is "],["19579600","6815.99.00","Natural pebbles and stones that have been polished, whether by tumbling or other means, of the type commonly used for decorative or landscap"],["19579800","6913.10.00","Porcelain or china oil burner. T k t a k S ‘ h c ( d u p t"],["19579700","6913.90.00","Ceramic oil burner (other than of T porcelain or china). k t a k S ‘ h c ( d u p t PRODUCTS; GLASS AND GLASSWARE"],["19579900","7003.12.00","Cathedral glass in sheets and not wired, being a cast or rolled, non-transparent glass, having an irregular surface impressed during casting"],["19580000","7003.20.00","Cathedral glass in sheets and wired (wire mesh embedded in the glass) being a cast or rolled, non-transparent glass, having an irregular sur"],["19580100","7013.91.00","Perfume bottles or flasks for personal use, without spray attachments and unfilled, of lead crystal. This opinion only covers those bottles "],["19580400","7013.99.90","Ornamental glass bowls with a metal support stand, provided the bowl provides the essential character of the whole good."],["19656700","7013.99.90","Aquariums, terrariums, glass gardens, wardian cases, vivariums or similar containers made principally of glass and designed to house small a"],["19580200","7013.99.90","Glass perfume bottles or flasks for P personal use, without spray f attachments and unfilled. This opinion s only covers those bottles that "],["19580300","7013.99.90","Decorative glass potpourri bowls. I p METALS CLAD WITH PRECIOUS METAL, AND ARTICL m j"],["19580500","7101.22.00","Pearls temporarily strung for the P convenience of transport without a t fitting of metal or other material. v b c e p 7"],["19580600","7113.11.00","Prayer beads, including rosaries, of silver, whether or not plated or clad with other precious metal. This opinion covers rosaries and other"],["19580700","7113.19.00","Prayer beads, including rosaries, of a precious metal other than silver, whether or not plated or clad with other precious metal. This opini"],["19580800","7116.10.00","Pearl prayer beads, including rosaries, whether or not containing precious metal or metal clad with precious metal as a minor constituent."],["19581000","7116.20.00","Prayer beads, including rosaries, of precious or semi-precious stones (natural, synthetic or reconstructed) whether or not containing precio"],["19580900","7116.20.00","Pendant drops (platelets, balls, etc.) of rock crystal quartz, for lighting fittings."],["19581300","7117.19.00","Metal imitation jewellery with a festive design, decoration, emblem or motif, for example Christmas themed earrings."],["19581200","7117.19.00","Prayer beads, including rosaries, made as a bracelet (e.g. a rosary bracelets, being a one-decade rosary worn around the wrist) or a necklac"],["19581100","7117.19.00","Metal imitation jewellery for children, of a kind normally sold in the toy- department of a store. This opinion includes jewellery identifie"],["19617900","7117.19.00","Magnetic jewellery, being manufactured from magnetised, non- precious metal in jewellery forms such as necklaces and bracelets. There items "],["19581400","7117.90.00","Non-metal imitation jewellery for children, of a kind normally sold in the toy-department of a store. This opinion includes jewellery identi"],["19581500","7118.90.00","Gold coin of the United States of America."],["21430100","7307.11.00","The purpose of this precedent is to clarify what tube or pipe fittings are classified under this subheading. 7307 TUBE OR PIPE FITTINGS (FOR"],["21430200","7307.19.00","The purpose of this precedent is to clarify what cast iron tube or pipe fittings are classified under subheading 7307.19.00. 7307 TUBE OR PI"],["19581600","7307.29.00","Stainless steel pipe repair clamps, designed for use in the repair of piping systems. The clamps, which are fitted to existing pipes, are us"],["20780700","7308.20.00","Steel towers on which wind powered generators, commonly called wind turbines, are mounted. Wind powered generators are wind- driven electric"],["19719600","7308.30.00","Automatic sliding steel door for lifts Cl (elevators) with accompanying opening Organ and closing mechanism and intended to 7308. be fitted "],["19719700","7309.00.00","Coffee silos, of a capacity greater than 300 litres, being partitioned into vertical cells with each cell having a device (electro-magnetic "],["19581700","7309.00.00","Prefabricated grain silos and storage bins, of steel, not fitted with mechanical or thermal equipment."],["19719500","7313.00.00","Razor wire, otherwise known as barbed tape, being is a mesh of metal strips with sharp edges."],["19719400","7317.00.90","Collated fasteners: being collated nails, pins, brads or staples designed to be used with a nailing gun, stapling gun, wh pinner or similar "],["19715400","7318.11.00","Coach screws. Th la fi wo Co sc bo to Th th or Co la"],["19715500","7318.12.00","Wood screws (other than coach Wo screws). fa Wo po si ap be"],["19718100","7318.14.00","Self-tapping screws."],["19715600","7318.15.00","Clarification of anchor bolts in relation to goods variously referred to as screw- bolts, screw-bolt anchors or screw anchors. These goods a"],["19717800","7318.19.00","Nail/screw like article being a shank of hardened steel, pointed at one end so as to be driven in like a nail, the other end being threaded "],["19717900","7318.19.00","Masonry or drywall anchors consisting of a plastic outer sheath and a metal nail/screw like article being a shank of hardened steel, pointed"],["19719800","7323.93.00","Stainless steel bowls, being attachments for electric food mixers, imported separately from the food mixers. The bowls are sized and shaped "],["19928600","7323.93.00","Stainless steel drinking bottles of the types usually called “sports bottles”, designed specifically for repetitive filling and re-use and i"],["21430300","7325.10.00","The purpose of this precedent is to clarify what type of cast iron articles are classified under this subheading. 7325 OTHER CAST ARTICLES O"],["21430400","7325.99.00","The purpose of this precedent is to clarify what type of cast iron articles are classified under this subheading. 7325 OTHER CAST ARTICLES O"],["19719900","7325.99.00","Steel corner castings, being parts for shipping containers. The castings are used principally as lifting points to facilitate the handling o"],["19581800","7326.90.90","Metal mesh handbags of steel."],["19875600","7326.90.90","Steel hose clips, collars or clamps for attaching to pipes and tubes. f p T t v T “ v b g h T N “ c … C"],["19617600","7326.90.90","Metal broom or mop handles. These 9 are made of steel and include, on one c end, a threaded plastic fitting used to receive either a broom o"],["22835000","7419.80.90","Metal mesh handbags of brass. B h r c j 4 p w"],["20689500","7610.90.00","This precedent defines the requirements for a shipment of goods to be treated as complete, unassembled aluminium structures. This precedent "],["19582300","7616.99.00","Precision pinhole and slit discs made of aluminium. The goods are used for the lateral positioning or alignment of lasers. The subject goods"],["19582200","7616.99.00","Metal mesh handbags of aluminium."],["19582100","7616.99.00","Aluminium wingbands, of a kind used with poultry or other birds for identification purposes."],["19582000","7616.99.00","Ladders made of aluminium."],["19582400","7806.00.90","Radiation protection aprons, vests, skirts, coats and other shields worn for specific body-parts, being composite articles of lead and a tex"],["19733800","8202.99.00","Hole-saw blade."],["19582500","8204.11.00","Allen key."],["19733600","8207.50.00","Arbors with a pilot drill bit attached."],["19733700","8207.90.00","Complete hole-saws consisting of the arbor, pilot bit and the hole-saw blade. Hole-saws are used to cut circular holes in various materials "],["19724700","8211.91.00","Cheese knives, having a non-folding 8 cutting blade of base metal, for use In t cutting cheese when cheese is served in n a block. b k T s u"],["19582600","8301.20.00","Wheel immobiliser being a lockable E device which fastens to a motor vehicle e wheel, usually in a similar manner to a o clamp, vice or pinc"],["19582700","8310.00.00","Incomplete sign-plates, name-plates, T address-plates and similar plates p t S w i a a r v B e s R i o t H i S a i m a t p I r I RECORDERS A"],["19670400","8408.10.00","Marine diesel engine with a gearbox. The engine and gearbox form a complete unit and cannot be separated."],["19670000","8410.11.00","Downhole motor being a turbine rotor and stator configuration, commonly referred to as a tubodrill, of a power not exceeding 1,000 kW. The a"],["19670100","8410.12.00","Downhole motor being a turbine rotor and stator configuration, commonly referred to as a tubodrill, of a power exceeding 1,000 kW but not ex"],["19670200","8410.13.00","Downhole motor being a turbine rotor and stator configuration, commonly referred to as a tubodrill, of a power exceeding 10,000 kW. The acti"],["19669900","8412.29.00","Downhole motor being a hydraulically driven positive displacement motor. These generally have four components: the by-pass or dump valve, th"],["20780600","8412.90.10","Rotor blades for wind powered generators, commonly called wind turbines. Wind powered generators are wind- driven electric generators, also "],["19670300","8413.19.00","Liquid laundry detergent supply dispensers used in commercial laundries for injecting detergent into washing machines. They consist of peris"],["20194700","8413.50.10","This precedent provides clarification of the term ‘mining’ in relation to this subheading."],["20194800","8413.60.10","This precedent provides clarification of the term ‘mining’ in relation to this subheading."],["20194900","8413.70.10","This precedent provides clarification of the term ‘mining’ in relation to this subheading."],["20195000","8413.81.10","This precedent provides clarification of the term ‘mining’ in relation to this subheading."],["20194000","8413.91.10","This precedent provides clarification of the term ‘mining’ in relation to this subheading."],["20425900","8419.40.00","Rotary vacuum evaporators for concentrating and distilling organic substances, consisting of glass components (evaporation flasks, coil cond"],["20425600","8419.89.90","Heating mantles. The heating mantles covered in this precedent are a heating element, generally of electricity insulated wire heating resist"],["20471900","8419.90.00","Steel flat-plate absorbers, being plate elements that are specially processed and treated for high absorption of solar rays, used for fixing"],["19583100","8419.90.00","Corrugated, perforated and shaped plates for plate heat exchangers."],["19734800","8420.10.00","Pastry rolling machine for rolling dough into a continuous sheet of pastry."],["19583200","8421.19.00","Laboratory centrifuges"],["20167800","8421.21.90","Filters for filtering water. There have been inconsistencies in the classification of filters for liquid mixtures which contain water, or fo"],["20167900","8421.29.00","Filters for liquid substances that contain water. There have been inconsistencies in the classification of filters for liquid mixtures which"],["22835100","8421.39.90","Complete air filters for use as replacement filters in breathing appliances and gas masks of 9020 or in other apparatus of Chapter 90."],["22835200","8421.99.90","Filter cartridges consisting of three components: a perforated reinforcing core, an inner, lower permeability area (grooved construction) an"],["19618000","8422.30.90","Composite machine with components for rinsing, filling and corking bottles."],["19929100","8423.20.00","This precedent clarifies what goods are considered to be “scales for continuous weighing of goods on conveyors”. T c “ t s C t T t S I p o"],["19929200","8423.30.00","This precedent clarifies what goods are T considered to be “constant weight c scales and scales for discharging a d predetermined weight of "],["20576200","8424.81.00","Nozzles for garden hoses which have a mechanical device for selecting different spray patterns (e.g. ‘mist’, ‘shower’, ‘soak’, ‘jet’ etc) in"],["19583300","8428.39.00","Screw conveyor which enables gravity fed material received by a hopper to feed at a constant rate to belt scales."],["19583400","8428.90.00","Electro hydraulic marine loading arms, complete with couplings, being for use in the loading and unloading of petroleum products as wharf in"],["20138000","8428.90.00","Electro hydraulic loading arms, complete with mounting frame and bucket attachment, being for use in the loading and unloading of agricultur"],["19657200","8428.90.00","Loader lifting arms, also known as tractor front-end loaders, imported without implements. The goods comprise two arms (parallel steel beams"],["19733400","8432.80.00","Agricultural, horticultural or forestry flail mulchers. A flail mower uses banks of flails (or “knives”) instead of blades. A flail is a sho"],["19733300","8433.19.00","Flail mulchers or flail mowers for lawns, parks or sports-grounds. A flail mower uses banks of flails (or “knives”) instead of blades. A fla"],["19733200","8433.20.00","Flail mulchers or flail mowers for the mowing of surfaces other than lawns, parks or sports-grounds. A flail mower uses banks of flails (or "],["19583500","8443.99.00","Toner cartridges that incorporate other components such as wiring, main charger corona, transfer/separation corona, ozone filter etc., for u"],["19739800","8466.10.00","Collets for holding tools such as drill bits and cutting heads. This does not cover collets for holding a work piece – see 19739900."],["19733500","8466.10.00","Arbors, being tool holders suitable for use solely or principally with machines of 8456 to 8465."],["19583600","8466.10.00","Heads for brush cutters, line trimmers and similar grass/scrub cutting machines. The heads attach to the output shaft of the machine and are"],["19739900","8466.20.00","Collets for holding a work piece while it is being machined. This does not cover collets for holding tools, e.g. tap and drill collets, see "],["19583700","8467.99.90","Heads, fitted with plastic cutting/trimming line or plastic cutting blades, for use with brush cutters, line trimmers and similar grass/scru"],["19583800","8471.80.00","Cryptographic processors being devices containing a Data Encryption Standard (DES) encryption algorithm and which are connected as a periphe"],["19583900","8472.90.90","Automatic signature machine used to reproduce personal signatures on a variety of documents. The machine uses a custom-made matrix to precis"],["19584000","8479.89.90","This precedent covers portable or fixed cooler/warmers. The goods are usually small portable containers which often plug into the cigarette "],["20910000","8479.89.90","Propelling bases being skid steers, on wheels or tracked, with an engine. Imported without tools but having a universal attachment system th"],["19740000","8479.89.90","Industrial samplers designed for the sampling of free flowing materials from microscopic powders to large granules and liquids and operating"],["19740100","8481.40.00","Safety valves for pipes, boiler shells, W tanks, vats or the like. e v “ t t d p T d - - - - -"],["19740200","8481.80.90","Single lever mixer taps for kitchens, T bathrooms, laundries and the like. f These have a mixing valve to which C both the hot and cold wate"],["20576100","8481.80.90","Nozzles for garden hoses which stop the flow or adjust the flow rate by use of triggers, cocks or valves (including those which form a jet o"],["21227600","8482.10.10","The goods, which are the subject of this precedent, are bearings for wheels of passenger motor vehicles. The bearings of this subheading are"],["19584100","8483.50.90","Stringing sheaves for power lines. S c"],["19584200","8487.10.00","Propellers and propeller blades for C “outboard motors”. b “ a i t d S c e A b i i RECORDERS AND REPRODUCERS, TELEVISION IMAGE AND ACCESSORI"],["20863700","8502.31.10","This precedent, and related precedents, A concern wind powered generators m (often called wind turbines or wind w power plants, wind driven "],["20863800","8502.31.90","This precedent, and related precedents, concern wind powered generators (often called wind turbines or wind power plants, wind driven genera"],["19675000","8516.60.00","Along with 19675100 and 19675200, this set of three opinions is issued to clarify the coverage of tariff items 8516.60.00 – “Other ovens; co"],["19675100","8516.72.00","Along with 19675000 and 19675200, this set of three opinions is issued to clarify the coverage of tariff items 8516.60.00 – “Other ovens; co"],["19675200","8516.79.00","Along with 19675000 and 19675100, this set of three opinions is issued to clarify the coverage of tariff items 8516.60.00 – “Other ovens; co"],["19584300","8519.20.10","Juke box, being a coin operated machine that automatically plays gramophone records."],["19584400","8519.20.90","Juke box, being a coin operated machine that automatically plays audio recordings made in any form other than gramophone records."],["20277900","8526.92.00","Radio remote control devices for toys or video games, including those devices referred to as game controllers, imported without the associat"],["21758700","8528.42.00","The goods, which are the subject of this precedent, are partially complete monitors for a computer system (referred to as an automatic data "],["21758600","8528.62.00","The goods, which are the subject of this precedent, are LCD projectors designed to be connected to a computer (referred to as an automatic d"],["19703900","8531.80.00","Sleep warning device: being a battery operated device worn on the person which detects ‘nodding’ movements of the head associated with falli"],["19584600","8531.80.00","Electronic stud sensor (or detector), being a portable hand-held unit used to electronically locate studs in walls and ceilings. It senses c"],["19584700","8533.29.00","Polymeric Positive Temperature Coefficient (PTC or PPTC) Thermistor Circuit Protectors – commonly known as resettable fuses."],["19584800","8535.21.00","Vacuum interrupter tube consisting of two separate contacts and other components within an evacuated and hermetically sealed ceramic envelop"],["20278000","8537.10.10","Programmable controllers are component devices and 8537.10.10 only covers the programmable controllers themselves. The heading does NOT cove"],["19703600","8537.10.90","Multiple-outlet portable power boards being a power distribution system with over-current protection, allowing several appliances to be plug"],["19584900","8538.90.90","The ceramic envelope, also known as the “vacuum interrupter” which will, when in use, form the evacuated and hermetically sealed outer of a "],["20472400","8539.31.00","Compact-fluorescent lamps (CFLs) also known as compact-fluorescent light bulbs, ‘energy saving bulbs’ or compact-fluorescent tubes, are smal"],["22835300","8541.43.00","Solar modules comprised of the following:  Monocrystalline silicon photovoltaic (PV) cells arranged in strings and encapsulated between a s"],["19585000","8543.70.00","Infra-red remote control units for operating video recorders, TV sets, compact disc players, music centres and the like"],["20845200","8703.21.20","‘All-Terrain Vehicle’ defines a specific type of vehicle. The phrase is not defined by the meaning of the individual word. ATVs are, in real"],["20349800","8704.10.00","A dumper is a self-propelled wheeled machine, having an open body, which transports and dumps or spreads material. Loading is performed by m"],["20349500","8704.21.10","‘UTV’ is an acronym for either ‘Utility Task Vehicles’ or ‘Utility Terrain Vehicles’. This classification covers vehicles with the following"],["20349600","8704.31.10","‘UTV’ is an acronym for either ‘Utility Task Vehicles’ or ‘Utility Terrain Vehicles’. This classification covers vehicles with the following"],["22835400","8704.60.10","‘UTV’ is an acronym for either ‘Utility Task Vehicles’ or ‘Utility Terrain Vehicles’. This classification covers vehicles with the following"],["21227700","8708.99.91","The goods, which are the subject of this precedent, are wheel hub units, also referred to as wheel hub assemblies; and wheel and bearing hub"],["21758500","8711.60.00","The goods, which are the subject of this precedent, are self-balancing, electrically operated, personal transportation devices designed to t"],["20351600","8714.10.90","Motor cycles minus at least the front forks, handlebars and both wheels. This precedent replaces 15439900. Any reference to 15439900 can be "],["19585100","9013.20.00","Laser pointers, which are portable, L including those in the shape of pistols, s pens, etc., and designed to function by their own source of"],["19585500","9018.90.00","Wire guides (or guide wires), being devices used for the placement of catheters, needles, tissue dilators, g endoscopes and atherectomy devi"],["19585200","9018.90.00","A sealed pack containing a sterile N synthetic suture and a sterile suture h needle. The suture thread is NOT s already attached to the need"],["19585400","9018.90.00","Sterile synthetic absorbable suture in N sealed pack containing both the suture h and a suture needle. s u i a s c c N ‘ a s b"],["22835500","9021.10.99","Surgical Trauma Shoes also known as, post-operative shoes and boots, cast boots, protective orthoses, and medical-surgical shoes. The term “"],["19586000","9021.39.00","Intraocular lenses, being a plastic lens approximately 5-6 mm in diameter. They are fully finished as regards to optical properties and have"],["19585900","9021.39.00","Nonabsorbable inert sterile porous surgical mesh knitted from multifilament yarns of polypropylene polymer. The mesh is intended to assist i"],["19586200","9021.90.00","Voice prosthesis being an instrument inserted into a surgically created tracheoesophageal fistula, to restore the voice to a post laryngecto"],["19586300","9304.00.00","Hand held electric-shock devices designed to administer an electric shock for the purpose of subduing a person. These devices are often refe"],["19586500","9304.00.00","Plastic replica hand guns capable of firing a pellet."],["19586400","9304.00.00","Paintball gun, designed for use in skirmish type war games. These guns are gas operated and fire a paint type ball projectile which is desig"],["19671400","9306.90.00","Paintballs, designed for use in skirmish type war games. They consist of a non- toxic water soluble biodegradable liquid encased in a plasti"],["20895200","9403.10.00","Rack cabinets are metal cabinets that conform to a relevant standard specifying rack unit dimensions. They are used to house rack mountable "],["20895300","9403.20.00","Rack cabinets are metal cabinets that conform to a relevant standard specifying rack unit dimensions. They are used to house rack mountable "],["22835600","9405.19.00","The goods, which are the subject of this precedent, are electric fan/heater/light units. These units are typically installed in a bathroom c"],["22835700","9405.19.00","The subject of this precedent is ceiling fans with lights. These units consist of an integrated ceiling fan and ceiling light. The fan and l"],["19586700","9503.00.10","Toy cars, being small cars and small scale replica cars designed to be driven by children and being primarily intended for the pleasure and "],["19587000","9503.00.30","Stuffed toys representing animals, made of a soft textile material incorporating a radio receiver. The radio receiver is contained in an int"],["19587400","9503.00.30","Unfilled (unstuffed) toy animal skins. The skin is a plush animal casing designed to be filled with a stuffing. This opinion apply only to t"],["19587500","9503.00.70","Toy “sport sets” designed to be used by a child pretending to play the sport. This opinion covers goods whose size and flimsy construction c"],["19587700","9503.00.99","Toy binoculars having minimal focusing."],["19587600","9503.00.99","Subject to the following description and conditions, this opinion covers toys imported with attached metal key rings. This opinion is to be "],["19587800","9504.40.00","Clarification of what is covered by the P term “playing cards” t p s m d e s s u s c o H c r o t g t h l p c ( s w c a t p"],["19587900","9505.10.00","Ornaments designed for hanging in a I tree and being papier mache products t in the shape of bells, sleigh, reindeer S and Santa. f i 1"],["19588000","9506.11.00","Snowboards, being a single article, and having a width broader than a traditional ski. Their composition may vary and includes but is not li"],["19588100","9506.21.00","Sailboards, also known as windboards, for water sports. They are similar to a surfboard in appearance, with a tall sail which the rider hold"],["19588300","9506.29.00","Face masks used for underwater swimming."],["19588400","9506.39.00","Shafts and heads for golf clubs. Go ar"],["21623700","9506.62.00","This precedent provides clarification On regarding goods eligible for Tariff us Concession Order (TCO) 0104946. ex The description of TCO 01"],["21623900","9506.62.00","This precedent provides clarification On regarding goods eligible for Tariff us Concession Order (TCO) 9402329. ex The description of TCO 94"],["21104100","9506.99.90","The purpose of this precedent is to clarify which goods are eligible for TCO 9200879 as per the decision in Woolworths Limited and Chief Exe"],["21104200","9506.99.90","The purpose of this precedent is to clarify which goods are eligible for TCO 9200879 as per the decisions in Woolworths Limited and Chief Ex"],["19588600","9506.99.90","Metallic lame (pronounced lar-may) jackets and vests for use in the sport of fencing. The lame is a garment worn over the jacket that covers"],["19588500","9506.99.90","Incomplete cricket bats, being clefts of English willow fitted with a handle. The clefts have been machine into the basic bat shape and pres"],["19588700","9601.90.00","This precedent covers articles called ‘paper knives’ where the blade is formed from bone, horn or antlers or other materials of Heading 9601"],["19588800","9603.21.00","Brush heads, being replacement I components for electric tooth brushes. a t t S"],["20351700","9608.30.90","Calligraphy sets comprising a fountain T pen, one or more nib assemblies and m one or more ink cartridges I p 9"],["19589100","9608.40.00","Ball point pen & propelling pencil I combination being a “tandem” unit in p which either the pen or pencil T protrudes depending on which wa"],["19589200","9610.00.00","Framed writing/drawing board, being a composite article consisting of a polystyrene base overlaid on one side with a laminate of agglomerate"],["19589400","9615.19.00","Traditional African bead work strung together and hand sewn into hair bands and hairclips and not incorporating natural or cultured pearls, "],["19589300","9615.19.00","Metal combs, being “scotch” combs, grooming combs and the like, of a kind suitable for use with domestic animals."],["21065800","9619.00.29","This precedent clarifies the goods eligible for TCO 1134375. TCO 1134375 (formally 0800042) PANTS, DISPOSABLE, comprising ALL of the followi"],["22529000","9619.00.29","The goods, which are the subject of this precedent, are disposable, absorbent nursing pads designed for nursing mothers to absorb breast mil"],["22528900","9619.00.30","The goods, which are the subject of this precedent, are long lasting, reusable women’s underwear briefs specifically designed to be worn for"],["22835800","9703.90.00","Original sculptures and statuary, in any material. This opinion clarifies the assessment of whether works are original sculpture or statuary"],["22835900","9705.29.00","This precedent covers rock and mineral collections, compromising a labelled selection of rocks and minerals put up for retail sale in a pres"]];
+async function searchAU(term){
+  const tariff=isTariff(term); const q=term.toLowerCase();
+  const hits=AU_DATA.filter(([ref,heading,desc])=>tariff?tariffDigits(heading).startsWith(tariffDigits(term)):(heading+" "+desc).toLowerCase().includes(q));
+  const cases=hits.slice(0,200).map(([ref,heading,desc])=>({ref,tariff:heading,title:strip(desc),url:ENTRY.AU,
+    why:tariff?`稅號符合 ${term}`:`先例描述符合「${term}」`}));
+  return {cases,total:hits.length,note:"澳洲 ABF 先例清單 PDF（官方、非拘束力、2022-01-11 更新），僅供參考。"};
+}
+// 加拿大 CBSA National Rulings：CARM 公開清單 API 免登入（?lang=en），全清單約 1,263 件，後台比對品名／稅號
+async function searchCA(term){
+  const tariff=isTariff(term);
+  const s=await fetchT("https://ccp-pcc.cbsa-asfc.cloud-nuage.canada.ca/carmwebservices/v2/carm/publicrulings/list?lang=en",
+    {headers:{accept:"application/json"}});
+  if(!s.r.ok) throw new Error("CBSA National Rulings HTTP "+s.r.status);
+  let data; try{data=JSON.parse(s.text);}catch{throw new Error("CBSA National Rulings 回傳非 JSON");}
+  const rulings=Array.isArray(data.rulings)?data.rulings:[];
+  const digits=term.replace(/\D/g,"");
+  const words=term.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits=rulings.filter(x=>{
+    if(tariff) return (x.classificationNumber||"").replace(/\D/g,"").startsWith(digits);
+    const hay=((x.product||"")+" "+(x.classificationNumber||"")).toLowerCase();
+    return words.every(w=>hay.includes(w));
+  });
+  const cases=hits.slice(0,200).map(x=>({ref:String(x.rulingsId||""),tariff:x.classificationNumber||"",
+    title:strip(x.product||"")+(x.date?"（"+x.date+"）":""),
+    url:"https://ccp-pcc.cbsa-asfc.cloud-nuage.canada.ca/en/national-rulings/national-rulings-details/"+encodeURIComponent(x.rulingsId||""),
+    why:tariff?`稅號符合 ${term}`:`品名符合「${term}」`}));
+  return {cases,total:hits.length,note:"加拿大 CBSA National Rulings 公開清單（官方、免登入），後台比對品名／稅號；清單僅含已公開裁定。"};
+}
+
+// 中國海關歸類決定／裁定＋歸類預裁定：gss.customs.gov.cn CLSouter2020 官方查詢（免登入、無 412），
+// 先開查詢頁取防偽 token＋cookie，再 POST /Search/GetQuerySearchList；兩庫（Type="" 與 Type="YCD"）合併去重。
+async function cnFetch(url,opts={},cookie=""){
+  // 手動跟隨重導向並保留每一跳的 cookie（fetch 自動跟隨會丟掉中途 Set-Cookie，防偽 token 就對不上）
+  let u=url,ck=cookie,method=opts.method||"GET",body=opts.body;
+  for(let hop=0;hop<=5;hop++){
+    const r=await fetch(u,{method,body,redirect:"manual",signal:AbortSignal.timeout(20000),
+      headers:{"user-agent":UA,accept:"text/html,application/json;q=0.9,*/*;q=0.8",
+        "accept-language":"zh-CN,zh;q=0.9",...(ck?{cookie:ck}:{}),...(opts.headers||{})}});
+    ck=mergeCookies(ck,cookies(r));
+    const loc=r.headers.get("location");
+    if([301,302,303,307,308].includes(r.status)&&loc){
+      u=new URL(loc,u).toString();
+      if(r.status===303||((r.status===301||r.status===302)&&method==="POST")){method="GET";body=undefined;}
+      await r.text().catch(()=>{});
+      continue;
+    }
+    return {r,text:await r.text(),cookie:ck,url:u};
+  }
+  throw new Error("中國海關重導向過多");
+}
+async function cnQuery(page,type,fields){
+  let lastErr;
+  for(let attempt=1;attempt<=2;attempt++){
+    try{
+      const first=await cnFetch(page);
+      const m=first.text.match(/name="__RequestVerificationToken"[^>]*value="([^"]+)"/);
+      if(!m) throw new Error("中國海關查詢頁未取得 token（HTTP "+first.r.status+"）");
+      if(!/__RequestVerificationToken/.test(first.cookie))
+        throw new Error("中國海關查詢頁未取得防偽 cookie（只有："+(first.cookie.split(";").map(x=>x.trim().split("=")[0]).join(",")||"無")+"）");
+      const body=new URLSearchParams({__RequestVerificationToken:m[1],page:"1",pageSize:"20",Type:type,
+        SourceNo:"",GName:"",CodeTS:"",GMdel:"",EngName:"",OtherName:"",IsXiao:"",...fields});
+      const s=await cnFetch("http://gss.customs.gov.cn/CLSouter2020/Search/GetQuerySearchList",
+        {method:"POST",headers:{referer:first.url,origin:"http://gss.customs.gov.cn",
+          "x-requested-with":"XMLHttpRequest","content-type":"application/x-www-form-urlencoded; charset=UTF-8"},
+         body:body.toString()},first.cookie);
+      if(!s.r.ok) throw new Error("中國海關查詢 HTTP "+s.r.status);
+      let d; try{d=JSON.parse(s.text);}catch{throw new Error("中國海關查詢回傳非 JSON");}
+      return Array.isArray(d.data)?d.data:[];
+    }catch(e){lastErr=e; if(attempt<2) await sleep(800);}
+  }
+  throw lastErr;
+}
+async function searchCN(term){
+  const tariff=isTariff(term); const digits=term.replace(/\D/g,"");
+  const fields=tariff?{CodeTS:digits}:(/^[\x00-\x7F]+$/.test(term)?{EngName:term}:{GName:term});
+  // 兩庫依序查（平行查易觸發官方站防護）；一庫失敗另一庫成功時回部分結果並註明
+  const libs=[["http://gss.customs.gov.cn/CLSouter2020/Home/ClassifySearch",""],
+              ["http://gss.customs.gov.cn/CLSouter2020/Home/ClassifyYCDSearch","YCD"]];
+  let hits=[],errors=[];
+  for(const [page,type] of libs){
+    try{hits.push(...await cnQuery(page,type,fields));}
+    catch(e){errors.push(e.message);}
+  }
+  if(errors.length===libs.length) throw new Error(errors[0]);
+  const seen=new Set(); hits=hits.filter(x=>{const k=x.SOURCE_GUID||x.SOURCE_NO;
+    if(seen.has(k))return false; seen.add(k); return true;});
+  if(tariff) hits=hits.filter(x=>(x.CODE_TS||"").replace(/\D/g,"").startsWith(digits));
+  const cases=hits.slice(0,200).map(x=>({ref:x.SOURCE_NO||"",tariff:x.CODE_TS||"",
+    title:strip(x.G_NAME||x.G_NAME_EN||"")+(x.DATA_SOURCE_NAME?"（"+strip(x.DATA_SOURCE_NAME)+"）":""),
+    url:"http://gss.customs.gov.cn/CLSouter2020/Home/"+(String(x.DATA_SOURCE_TYPE)==="19"?"ClassifyDisplayYCD":"ClassifyDisplay")+
+      "?SourceGuid="+encodeURIComponent(x.SOURCE_GUID||"")+"&DataSourceType="+encodeURIComponent(x.DATA_SOURCE_TYPE||""),
+    why:tariff?`決定稅號符合 ${term}`:`商品名稱符合「${term}」`}));
+  return {cases,total:hits.length,note:"中國海關歸類決定／裁定＋歸類預裁定官方查詢（gss.customs.gov.cn，免登入）；中文關鍵字命中率較高。"
+    +(errors.length?"（一庫查詢失敗："+errors[0]+"，以下為另一庫結果）":"")};
+}
+const AUTO={KR:searchKR,US:searchUS,UK:searchUK,EU:searchEU,JP:searchJP,PH:searchPH,AU:searchAU,CA:searchCA,CN:searchCN};
+export default {
+  async fetch(request){
+    if(request.method==="OPTIONS") return new Response(null,{headers:CORS});
+    const u=new URL(request.url);
+    // 南韓案例圖片代理：辦公室開不了 unipass，圖片由後台向官方抓回（只准官方 attchFileId 格式）
+    const imgId=(u.searchParams.get("img")||"").trim();
+    if(imgId){
+      if(!/^[A-Za-z0-9\-]+$/.test(imgId)) return new Response("bad img id",{status:400,headers:CORS});
+      try{
+        const ir=await fetch("https://unipass.customs.go.kr/clip/framework/filedownload/kcs4gImageDownload.do?attchFileId="+encodeURIComponent(imgId),
+          {headers:{"user-agent":UA},signal:AbortSignal.timeout(30000)});
+        if(!ir.ok) return new Response("official image HTTP "+ir.status,{status:502,headers:CORS});
+        return new Response(ir.body,{headers:{...CORS,"content-type":ir.headers.get("content-type")||"image/jpeg","cache-control":"public, max-age=86400"}});
+      }catch(e){ return new Response("official image fetch failed",{status:502,headers:CORS}); }
+    }
+    if((u.searchParams.get("detail")||"").toUpperCase()==="KR"){
+      const rrdcNo=(u.searchParams.get("rrdcNo")||"").trim();
+      if(!/^\d+$/.test(rrdcNo)) return Response.json({ok:false,fields:[],note:"rrdcNo 必須是數字"},{status:400,headers:CORS});
+      return Response.json(await detailKR(rrdcNo),{headers:CORS});
+    }
+    if((u.searchParams.get("detail")||"").toUpperCase()==="USCLIP"){
+      const id=(u.searchParams.get("id")||"").trim();
+      if(!/^[A-Za-z0-9]+$/.test(id)) return Response.json({ok:false,fields:[],note:"id 必須是裁定編號或 CLIP 序號"},{status:400,headers:CORS});
+      return Response.json(await detailUSCLIP(id),{headers:CORS});
+    }
+    const q=(u.searchParams.get("q")||"").trim();
+    if(!q) return Response.json({error:"缺少 q 參數（關鍵字或稅號）"},{status:400,headers:CORS});
+    const terms={};
+    for(const part of (u.searchParams.get("terms")||"").split(",")){const i=part.indexOf(":");if(i>0)terms[part.slice(0,i).trim().toUpperCase()]=part.slice(i+1).trim();}
+    const wanted=(u.searchParams.get("countries")||Object.keys(NAMES).join(",")).split(",").map(s=>s.trim().toUpperCase()).filter(c=>NAMES[c]);
+    const results=await Promise.all(wanted.map(async code=>{
+      const term=terms[code]||q;
+      if(MANUAL[code]) return {code,name:NAMES[code],status:"manual",term,cases:[],note:MANUAL[code].note,entryUrl:MANUAL[code].url};
+      try{
+        // 稅號模式：帶點（1905.90）與純數字（190590）兩種格式都查，合併去重；
+        // 一種格式失敗、另一種成功時回成功結果並註明，不整國判失敗。
+        const variants=variantsFor(code,term);
+        const settled=await Promise.allSettled(variants.map(v=>AUTO[code](v)));
+        const ok=settled.filter(x=>x.status==="fulfilled").map(x=>x.value);
+        if(!ok.length) throw settled[0].reason;
+        let cases=dedupeCases(ok.flatMap(x=>x.cases||[]));
+        let note=ok[0].note||"";
+        if(isTariff(term)){cases=filterTariffCases(cases,term);
+          note+="（稅號 "+tariffVariants(term).join("／")+" 兩種格式都查）";}
+        const failed=settled.length-ok.length;
+        if(failed) note+="（其中一種格式查詢失敗，以下為另一格式結果）";
+        return {code,name:NAMES[code],status:cases.length?"ok":"not_found",term,cases,total:cases.length,note,entryUrl:entryUrlFor(code,term)};
+      }catch(e){
+        return {code,name:NAMES[code],status:"failed",term,cases:[],note:"查詢失敗："+(e.message||e)+"（不代表沒有案例）",entryUrl:entryUrlFor(code,term)};
+      }
+    }));
+    return Response.json({q,mode:isTariff(q)?"tariff":"keyword",results},{headers:CORS});
+  }
+};
