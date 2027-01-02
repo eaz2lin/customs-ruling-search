@@ -13,6 +13,9 @@ h1{margin:0 0 6px;font-size:26px;font-weight:700;color:#0047a0}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 input{flex:1;min-width:220px;font-size:17px;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:#1f2937}
 button{font-size:16px;font-weight:700;padding:12px 22px;border:0;border-radius:10px;background:#a85d5d;color:#fff;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:#6b7280}
+.chip{border:1px solid #d1d5db;background:#f9fafb;color:#374151;border-radius:999px;padding:6px 14px;cursor:pointer;font-family:inherit;font-size:14px;font-weight:400}
+.chip:hover{background:#eff6ff}
 .note{margin:14px 0 0;color:#9ca3af;font-size:13px}
 .results{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:24px 28px;margin-top:16px}
 .results h2{margin:0 0 10px;font-size:18px}
@@ -60,6 +63,7 @@ a{color:#0047a0}
       <input id="q" type="text" placeholder="例如 파스타、pasta 或 1902.19" autocomplete="off" />
       <button id="go" type="button">查詢南韓</button>
     </div>
+    <div class="chips" id="recentChips" hidden></div>
     <p class="note">韓文關鍵字命中率最高（파스타＝義大利麵、팝콘＝爆米花）。只查南韓海關官方 CLIP 品目分類國內案例。</p>
   </div>
   <div class="results">
@@ -74,9 +78,31 @@ a{color:#0047a0}
   var q=document.getElementById("q"), res=document.getElementById("res");
   function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function clean(s){var t=String(s||"");for(var i=0;i<3;i++){var ta=document.createElement("textarea");ta.innerHTML=t;var d=ta.value.replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]*>/g,"");if(d===t){t=d;break;}t=d;}return t.replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();}
+  var RECENT_KEY="customsRecentSearchesKR";
+  function loadRecent(){try{var a=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");return Array.isArray(a)?a.filter(function(x){return typeof x==="string"&&x.trim();}).slice(0,5):[];}catch(e){return[];}}
+  function renderRecent(){
+    var box=document.getElementById("recentChips"),list=loadRecent();box.innerHTML="";
+    if(!list.length){box.hidden=true;return;}
+    box.hidden=false;
+    var label=document.createElement("span");label.textContent="最近搜尋：";box.appendChild(label);
+    list.forEach(function(term){
+      var b=document.createElement("button");b.className="chip";b.type="button";b.textContent=term;
+      b.addEventListener("click",function(){q.value=term;search();});
+      box.appendChild(b);
+    });
+  }
+  function saveRecent(term){
+    term=String(term||"").trim();if(!term)return;
+    var list=loadRecent().filter(function(x){return x.toLowerCase()!==term.toLowerCase();});
+    list.unshift(term);list=list.slice(0,5);
+    try{localStorage.setItem(RECENT_KEY,JSON.stringify(list));}catch(e){}
+    renderRecent();
+  }
+  renderRecent();
   async function search(){
     var term=q.value.trim();
     if(!term){res.textContent="先打關鍵字或稅號。";return;}
+    saveRecent(term);
     res.textContent="查詢中…";
     try{
       var r=await fetch(WORKER+"/?q="+encodeURIComponent(term)+"&countries=KR");
